@@ -18,7 +18,7 @@ function attirePackage.newClass()
 
 	equipmentClass:AddBaseModifier("LockedIn", {
 		SetValues = {
-			DamageDropoff = false;
+			SkipDamageDropoffPistol = true;
 		};
 		ArrayValues = {
 			PassiveModifiers = "Gunslinger Lock-In";
