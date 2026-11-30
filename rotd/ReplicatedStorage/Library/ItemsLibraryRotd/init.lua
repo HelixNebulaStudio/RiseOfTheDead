@@ -91,13 +91,13 @@ function modItemsLibrary.onRequire()
     new(gunBase, {Id="revolver454"; Name="Revolver 454"; Icon="rbxassetid://2009719243"; Tags={"Pistol"; "Secondary Weapon";}; Description="Also known as the Raging Bull 454, high power, high fire-rate revolver.";});
     new(gunBase, {Id="deagle"; Name="Desert Eagle"; Icon="rbxassetid://16238188322"; Tags={"Pistol"; "Secondary Weapon";}; Description="The hand cannon.\n\n<b>[Passive] Focus Charge:</b> Does more damage if you charge your focus by aiming down sights.";});
 
-    new(gunBase, {Id="xm1014"; Name="XM1014"; Icon="rbxassetid://6523762932"; Tags={"Shotgun"; "Primary Weapon";}; Description="Quick fire-rate long barrel shotgun.";});
+    new(gunBase, {Id="xm1014"; Name="XM1014"; Icon="rbxassetid://6523762932"; Tags={"Shotgun"; "Primary Weapon";}; Description="Quick fire-rate long barrel shotgun."; Sources={"Obtained outside Warehouse for killing 100 Zombies";};});
     new(gunBase, {Id="sawedoff"; Name="Sawed-Off"; Icon="rbxassetid://17007247358"; Tags={"Shotgun"; "Primary Weapon";}; Description="Close range head remover with high multishot.";});
     new(gunBase, {Id="mariner590"; Name="Mariner 590"; Icon="rbxassetid://17007243924"; Tags={"Shotgun"; "Primary Weapon";}; Description="Quick and high damage tactical shotgun.";});
     new(gunBase, {Id="rusty48"; Name="Rusty 48"; Icon="rbxassetid://10390716871"; Tags={"Shotgun"; "Primary Weapon";}; TradingTax = 4900; Description=`Crudely made but powerful shotgun.\n\n{PASSIVE_CRITICAL_HIT}`;});
     new(gunBase, {Id="rechamber1216"; Name="Rechamber 1216"; Icon="rbxassetid://92627722665597"; Tags={"Shotgun"; "Primary Weapon";}; TradingTax = 9900; Description="Military grade mag based shotgun.\n\n<b>[Passive] Knockout Trigger:</b> Knocks out enemies on headshots for 2 seconds.";});
 
-    new(gunBase, {Id="mp5"; Name="MP5"; Icon="rbxassetid://9960159062"; Tags={"Submachine Gun"; "Primary Weapon";}; Description="Quick fire-rate sub-machine gun.";});
+    new(gunBase, {Id="mp5"; Name="MP5"; Icon="rbxassetid://9960159062"; Tags={"Submachine Gun"; "Primary Weapon";}; Description="Quick fire-rate sub-machine gun."; Sources={"Obtained from Sundays for reaching Mastery Level 20";};});
     new(gunBase, {Id="mp7"; Name="MP7"; Icon="rbxassetid://9960161355"; Tags={"Submachine Gun"; "Primary Weapon";}; Description="Good accuracy and damage sub-machine gun.";});
     new(gunBase, {Id="czevo3"; Name="CZ-Scorpion EVO 3"; Icon="rbxassetid://4814129724"; Tags={"Submachine Gun"; "Primary Weapon";}; Description=`Extremely tactical sub-machine gun with a high base damage.\n\n{PASSIVE_DAMAGE_REV}`;});
     new(gunBase, {Id="vectorx"; Name="Vector X"; Icon="rbxassetid://8527896764"; Tags={"Submachine Gun"; "Primary Weapon";}; TradingTax = 4900; Description=`Elite sub-machine gun with built-in suppressor.\n\n{PASSIVE_CRITICAL_HIT}`;});
@@ -255,7 +255,7 @@ function modItemsLibrary.onRequire()
     new(clothingBase, {Id="portableautoturret"; TradingTax=9900; Usable="Configure"; CanVanity=false; Name="Portable Auto Turret"; StoragePresetId="portableautoturret"; Icon="rbxassetid://139796387934890"; Tags={"Utility Wear"}; Description="A wearable portable auto turret designed by the Mysterious Engineer. Requires batteries to run. Configure to equipped your weapon onto the arm and fine tune the P.A.T. to how you want it to function, but due to it's crude nature, the arm's aim accuracy can be underwhelming and reload times are 3x as slow."; Sources={"Obtained in <b>Mission: Belly of the Beast</b>";}; });
     new(clothingBase, {Id="snowsledge"; Name="Snow Sledge"; Icon="rbxassetid://81677686649543"; Tags={"Utility Wear"}; Description="A home-made wooden sledge.\n\n<b>[Passive] Sledding:</b>Start sledding when you slide, sledding performs a slide with less friction.";});
     new(clothingBase, {Id="ammopouch"; Name="Ammo Pouch"; Icon="rbxassetid://122023406947488"; Usable="Use"; Tags={"Utility Wear"}; Description="A pouch to contain extra ammo refills for your weapons. Refill charges can be restored in the shop."; });
-    new(clothingBase, {Id="skateboard"; Name="Skateboard"; Icon="rbxassetid://83138700799703"; Tags={"Utility Wear"}; Description="Time to get smooving.\n\n<b>[Passive] Skateboarding:</b>Replaces sprinting with mounting skateboarding, crouch to dismount.";});
+    new(clothingBase, {Id="skateboard"; Name="Skateboard"; Icon="rbxassetid://83138700799703"; Tags={"Utility Wear"}; Description="Time to get smooving.\n\n<b>[Passive] Skateboarding:</b>Replaces sprinting with mounting skateboarding, crouch to dismount."; Sources={"Obtained from Warehouse for completing 10 missions";};});
     
 
     local storageBase = {

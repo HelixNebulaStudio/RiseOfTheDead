@@ -111,7 +111,6 @@ end
 
 if RunService:IsClient() then
 
-	local isHookKeyDown = false;
 	local STEEPNESS_THRESHOLD = math.cos(math.rad(55));
 	local WALLRAY_DIST = 4;
 	local GRAVITY = Vector3.new(0, -game.Workspace.Gravity, 0);
@@ -308,7 +307,7 @@ if RunService:IsClient() then
 				characterProperties.AllowLerpBody = true;
 			end
 			
-			if isHookKeyDown and hookInfo == nil and isInAir then
+			if characterProperties.IsFocused and hookInfo == nil and isInAir then
 
 				local wallInfo = getClosestWallInfo();
 				if wallInfo then
@@ -325,7 +324,7 @@ if RunService:IsClient() then
 				end
 
 
-			elseif isInAir and hookInfo then
+			elseif isInAir and hookInfo and characterProperties.IsFocused then
 				local prevWallInfo = hookInfo;
 
 				local wallInfo = getClosestWallInfo();
@@ -407,7 +406,7 @@ if RunService:IsClient() then
 					shouldDismount = true;
 				end
 
-			elseif not isInAir then
+			elseif not isInAir or not characterProperties.IsFocused then
 				shouldDismount = true;
 
 			end
@@ -451,14 +450,7 @@ if RunService:IsClient() then
 	function toolPackage.InputEvent(handler: ToolHandlerInstance, inputData: ToolInputData)
 		local modCharacter = modData:GetModCharacter();
 
-		if inputData.KeyIds.KeyFocus == true then
-			if inputData.InputState == "Begin" then
-				isHookKeyDown = true;
-			elseif inputData.InputState == "End" then
-				isHookKeyDown = false;
-			end
-
-		elseif inputData.KeyIds.KeyJump == true and inputData.InputState == "Begin" then
+		if inputData.KeyIds.KeyJump == true and inputData.InputState == "Begin" then
 
 			local playerClass: PlayerClass = handler.CharacterClass :: PlayerClass;
 			local equipmentClass: EquipmentClass = handler.EquipmentClass;

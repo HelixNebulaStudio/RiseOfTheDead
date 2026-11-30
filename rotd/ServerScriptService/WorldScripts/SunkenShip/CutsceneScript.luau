@@ -47,6 +47,7 @@ if RunService:IsServer() then
 						coopMission.CheckPoint = 2;
 					end
 				end)
+				Debugger.Expire(destructible.Model);
 
 			elseif destructible.Id == "NekronChunk1" then
 				modAudio.Play("NekronHurt", modelCf.Position).PlaybackSpeed = math.random(50, 60)/100;

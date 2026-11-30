@@ -71,10 +71,10 @@ local catInfoLib = {
 	
 	Instrument={Order=180; Title="Instruments";};
 	Blueprint={Order=190; Title="Blueprints";};
-	Mission={Order=200; Title="Mission";};
 	
 	Tool={Order=210; Title="Tools";};
 	Deployable={Order=220; Title="Deployables";};
+	Mission={Order=225; Title="Mission";};
 	
 	["Item Unlockable"]={Order=230; Title="Item Customization Unlockables";};
 	["Skin Perm"]={Order=240; Title="Skin Permanents";};
