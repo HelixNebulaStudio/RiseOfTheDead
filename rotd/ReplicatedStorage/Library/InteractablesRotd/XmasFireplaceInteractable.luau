@@ -59,12 +59,13 @@ function interactablePackage.init(super) -- Server/Client
             interactable.CanInteract = true;
             
         elseif missionData.Type == 1 and missionData.ProgressionPoint == 2 then
+            interactable.Label = "Light fireplace";
             interactable.CanInteract = true;
             
-        elseif missionData.Type == 2 then
-            interactable.Label = "Talk to Mr. Klaws.";
+        else
+            interactable.Label = "Talk to Mr. Klaws";
             interactable.CanInteract = false;
-            
+
         end
     end
 

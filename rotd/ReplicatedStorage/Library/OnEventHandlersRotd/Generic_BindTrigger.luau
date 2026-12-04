@@ -4,8 +4,11 @@ local RunService = game:GetService("RunService");
 
 local modAudio = shared.require(game.ReplicatedStorage.Library.Audio);
 local modUnlockPack = shared.require(game.ReplicatedStorage.Library.UsableItemsRotd.Generics.UnlockPack);
-local modEvents = shared.require(game.ServerScriptService.ServerLibrary.Events);
-local modMission = shared.require(game.ServerScriptService.ServerLibrary.Mission);
+
+if RunService:IsServer() then
+	modEvents = shared.require(game.ServerScriptService.ServerLibrary.Events);
+	modMission = shared.require(game.ServerScriptService.ServerLibrary.Mission);
+end
 
 return function(event: EventPacket, ...)
 	local triggerId: string, interactable: InteractableInstance = ...;
@@ -112,7 +115,30 @@ return function(event: EventPacket, ...)
 				modEvents:SyncEvent(player, "WarehouseMp5");
 			end
 
-			
+		elseif triggerId == "sundaysMachete" then
+			local sundaysMacheteClaim = modEvents:GetEvent(player, "SundaysMachete");
+			if sundaysMacheteClaim == nil then
+				local hasSpace = inventory:SpaceCheck{{ItemId="machete"; Data={Quantity=1;}}};
+				if not hasSpace then
+					shared.Notify(player, "Not enough inventory space.", "Negative");
+					return;
+				end
+
+				if activeSave:GetStat("BossKills") < 5 then
+					shared.Notify(player, "Kill any bosses 5 times to claim.", "Negative");
+					return;
+				end
+
+				inventory:Add("machete", {Quantity=1;}, function()
+					profile:GuiAction("specialpickup", {"machete";});
+				end);
+				modEvents:NewEvent(player, {Id="SundaysMachete"});
+				shared.Notify(player, "You picked up an Machete!", "Reward");
+						
+				modEvents:SyncEvent(player, "SundaysMachete");
+				
+			end
+
 		end
 	end)
 end;

@@ -36,7 +36,7 @@ if RunService:IsServer() then
 		if mission.Type == 1 then -- Active
 			if mission.ProgressionPoint == 3 then
 				dialog:AddChoice("warmup_done", function(dialog)
-					local modUnlockPack = shared.require(game.ReplicatedStorage.Library.UsableItems.Generics.UnlockPack);
+					local modUnlockPack = shared.require(game.ReplicatedStorage.Library.UsableItemsRotd.Generics.UnlockPack);
 					modUnlockPack.UnlockPack(player, "SkinsPacks", "FestiveWrapping");
 
 					modMission:CompleteMission(player, MISSION_ID);

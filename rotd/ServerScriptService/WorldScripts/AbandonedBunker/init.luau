@@ -47,6 +47,7 @@ function WorldCore.InitGameController()
     };
 
 	local mapWaveCollapse = modWaveCollapseSystem.new(workspace.Environment.CollapseMapTemplate);
+    mapWaveCollapse.Version = 1;
 	mapWaveCollapse:PrototypeConstraints({
 		TileFancyTransition = {Weight=4; TotalCountRequirement=24; CountLimit=1;};
 		TileMidClassTransition = {Weight=4; TotalCountRequirement=16; CountLimit=1;};

@@ -924,6 +924,7 @@ function library.onRequire()
 		Id="wintertreelum";
 		Rewards={
 			{Index=1; ItemId="xmaspresent2022"; Quantity=1; Chance=1;};
+			{Index=2; ItemId="coal"; Quantity={Min=20; Max=35}; Chance=1;};
 		};
 	};
 

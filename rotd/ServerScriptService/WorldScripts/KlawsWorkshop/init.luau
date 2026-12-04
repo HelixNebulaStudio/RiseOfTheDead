@@ -34,7 +34,7 @@ end
 
 local WorldCore = shared.require(game.ReplicatedStorage.Library.WorldCoreClassRotd).new(script);
 
-local GAME_MODE, GAME_STAGE = "Coop", "Mr. Klaw's Workshop";
+local GAME_MODE, GAME_STAGE = "Coop", "KlawsWorkshop";
 --=
 
 function WorldCore.InitGameController()

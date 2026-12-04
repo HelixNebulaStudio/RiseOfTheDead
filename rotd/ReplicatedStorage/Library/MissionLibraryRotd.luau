@@ -2484,7 +2484,7 @@ MissionLibrary.New{
 	Timer = BOARD_TIME_LIMIT;
 	Persistent = true;
 	Checkpoint = {
-		{Text="Kill $Kills immune zombies with melee";};
+		{Text="Kill $Kills zombies with damage resistance with melee";};
 	};
 	SaveData = {
 		Kills=10;

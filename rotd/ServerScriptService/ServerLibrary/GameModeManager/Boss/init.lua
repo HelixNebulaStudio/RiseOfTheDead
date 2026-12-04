@@ -185,6 +185,8 @@ function GameMode:Start(room)
 				CrateId = bossLib.CrateId;
 				TargetableDistance = 4096;
 				HordeAggression = true;
+
+				IsBoss = true;
 			};
 			BindPreSetup = function(npcClass: NpcClass)
 				npcClass.NetworkOwners = players;

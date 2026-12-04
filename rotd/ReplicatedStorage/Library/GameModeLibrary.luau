@@ -572,7 +572,7 @@ GameModeLibrary.GameModes={
 				EnableStopwatch = true;
 			};
 			
-			["Mr. Klaw's Workshop"] = {
+			["KlawsWorkshop"] = {
 				Index=3002;
 				WorldId = "KlawsWorkshop";
 				TitleImage = "rbxassetid://8402447350";

@@ -91,7 +91,7 @@ function modItemsLibrary.onRequire()
     new(gunBase, {Id="revolver454"; Name="Revolver 454"; Icon="rbxassetid://2009719243"; Tags={"Pistol"; "Secondary Weapon";}; Description="Also known as the Raging Bull 454, high power, high fire-rate revolver.";});
     new(gunBase, {Id="deagle"; Name="Desert Eagle"; Icon="rbxassetid://16238188322"; Tags={"Pistol"; "Secondary Weapon";}; Description="The hand cannon.\n\n<b>[Passive] Focus Charge:</b> Does more damage if you charge your focus by aiming down sights.";});
 
-    new(gunBase, {Id="xm1014"; Name="XM1014"; Icon="rbxassetid://6523762932"; Tags={"Shotgun"; "Primary Weapon";}; Description="Quick fire-rate long barrel shotgun."; Sources={"Obtained outside Warehouse for killing 100 Zombies";};});
+    new(gunBase, {Id="xm1014"; Name="XM1014"; Icon="rbxassetid://6523762932"; Tags={"Shotgun"; "Primary Weapon";}; Description="Quick fire-rate long barrel shotgun."; Sources={"Obtained from Warehouse for killing 100 Zombies";};});
     new(gunBase, {Id="sawedoff"; Name="Sawed-Off"; Icon="rbxassetid://17007247358"; Tags={"Shotgun"; "Primary Weapon";}; Description="Close range head remover with high multishot.";});
     new(gunBase, {Id="mariner590"; Name="Mariner 590"; Icon="rbxassetid://17007243924"; Tags={"Shotgun"; "Primary Weapon";}; Description="Quick and high damage tactical shotgun.";});
     new(gunBase, {Id="rusty48"; Name="Rusty 48"; Icon="rbxassetid://10390716871"; Tags={"Shotgun"; "Primary Weapon";}; TradingTax = 4900; Description=`Crudely made but powerful shotgun.\n\n{PASSIVE_CRITICAL_HIT}`;});
@@ -130,9 +130,9 @@ function modItemsLibrary.onRequire()
         Tags = {"Melee"; "Weapon"; "Skinnable";};
         SkinWear = true;
         NonPremiumTax = 500;
-    }
+    };
     new(meleeBase, {Id="survivalknife"; Name="Survival Knife"; Icon="rbxassetid://3681185617"; Tags={"Edged Melee"}; Description="Knife designed to be used in survival situations.";});
-    new(meleeBase, {Id="machete"; Name="Machete"; Icon="rbxassetid://4469866502"; Tags={"Edged Melee"}; Description="A heavy duty zombie killer, can't get far without it.";});
+    new(meleeBase, {Id="machete"; Name="Machete"; Icon="rbxassetid://4469866502"; Tags={"Edged Melee"}; Description="A heavy duty zombie killer, can't get far without it."; Sources={"Obtained from Sundays for killing 5 Bosses";};});
     new(meleeBase, {Id="jacksscythe"; Name="Jack's Scythe"; Icon="rbxassetid://5816459861"; Tags={"Edged Melee"}; Description="Jack's very own scythe.";});
     new(meleeBase, {Id="chainsaw"; Name="Chainsaw"; Icon="rbxassetid://7319587982"; Tags={"Edged Melee"}; Description="Cutting through zombies has never been easier.";});
     new(meleeBase, {Id="fireaxe"; Name="Fire Axe"; Icon="rbxassetid://12865194088"; Tags={"Edged Melee"}; Description="Not exactly an axe on fire.\n<b>[Passive] Axe of Fire:</b> Ignite enemies for 4 seconds dealing PreModDamage x number of stacks. Each hit doubles the stacks, but does not refresh debuff duration.";});
@@ -709,7 +709,7 @@ function modItemsLibrary.onRequire()
         end;
     };
 
-    new(mapBase, {Id="klawsmap"; Tradable=modItemsLibrary.Tradable.Nontradable; Name="Mr. Klaw's Workshop Map"; Icon="rbxassetid://8388817545"; GameMode={Mode="Coop"; Stage="Mr. Klaw's Workshop"}});
+    new(mapBase, {Id="klawsmap"; Tradable=modItemsLibrary.Tradable.Nontradable; Name="Mr. Klaw's Workshop Map"; Icon="rbxassetid://8388817545"; GameMode={Mode="Coop"; Stage="KlawsWorkshop"}});
     new(mapBase, {Id="banditoutpostmap"; Tradable=modItemsLibrary.Tradable.Nontradable; Name="Bandit Outpost Map"; Icon="rbxassetid://10037182552"; GameMode={Mode="Raid"; Stage="BanditOutpost"}; Sources={"Obtained from <b>Patrick after mission: Double Cross</b>";}; });
     new(mapBase, {Id="communitywaysidemap"; Name="Community Way Side Map"; Icon="rbxassetid://10976330229"; GameMode={Mode="Survival"; Stage="CommunityWaySide"}; Sources={"Obtained from <b>Gold Shop</b>";};});
     new(mapBase, {Id="communityfissionbaymap"; Name="Community Fission Bay Map"; Icon="rbxassetid://12407594475"; GameMode={Mode="Survival"; Stage="CommunityFissionBay"}; Sources={"Obtained from <b>Gold Shop</b>";};});

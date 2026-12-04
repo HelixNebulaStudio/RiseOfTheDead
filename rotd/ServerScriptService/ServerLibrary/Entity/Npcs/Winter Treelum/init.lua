@@ -24,6 +24,8 @@ local npcPackage = {
         Level = 1;
         BaseExperience = 20;
         MoneyReward = NumberRange.new(1500, 1700);
+
+        CrateId = "wintertreelum";
     };
 
     AddComponents = {
@@ -59,7 +61,9 @@ function npcPackage.Spawned(npcClass: NpcClass)
     xmasParticles.Enabled = true;
     xmasParticles:Emit(64);
 
-    npcClass.HealthComp.OnIsDeadChanged:Connect(function(isDead) 
+    npcClass.HealthComp.OnIsDeadChanged:Connect(function(isDead)
+        if not isDead then return end;
+
 		shared.Notify(game.Players:GetPlayers(), "A Winter Treelum has been defeated!", "Important");
 
         local crateRewardComp = npcClass:GetComponent("CrateReward");

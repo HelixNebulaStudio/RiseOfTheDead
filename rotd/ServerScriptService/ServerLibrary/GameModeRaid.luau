@@ -236,7 +236,12 @@ function Raid:Load()
 					end
 				end
 
-				local tilePrototypePackage = tilePrototypePackages:FindFirstChild(tileModel.Name);
+				local packageName = tileModel:GetAttribute("UsePrototypePackage");
+				if typeof(packageName) ~= "string" or packageName == "" then
+					packageName = tileModel.Name;
+				end
+
+				local tilePrototypePackage = tilePrototypePackages:FindFirstChild(packageName);
 				if tilePrototypePackage then
 					local tilePackage = shared.require(tilePrototypePackage);
 

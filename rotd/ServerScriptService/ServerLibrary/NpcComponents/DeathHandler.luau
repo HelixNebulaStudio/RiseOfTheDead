@@ -122,7 +122,12 @@ function Component:__call(damagedata: DamageData)
 
 		gameSave:AddStat("Kills", 1);
 		
-		local killNotice = {`Killed {npcClass.Name} [{npcLevel or "?"}]`};
+		local isBoss = rawProperties.IsBoss;
+		if isBoss then
+			gameSave:AddStat("BossKills", 1);
+		end
+
+		local killNotice = {`Killed {isBoss and "Boss" or ""} {npcClass.Name} [{npcLevel or "?"}]`};
 
 		if humanoidType == "Zombie" then
 			gameSave:AddStat("ZombieKills", 1);

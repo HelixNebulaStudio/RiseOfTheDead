@@ -21,7 +21,6 @@ local modDestructibles = shared.require(game.ReplicatedStorage.Entity.Destructib
 
 local environment = workspace:WaitForChild("Environment");
 local gameObjects = environment:WaitForChild("Game");
-local doorObjects = gameObjects:WaitForChild("Doors");
 local controllerBase = gameObjects:WaitForChild("Controller");
 
 --== Server Variables;
@@ -35,23 +34,25 @@ else
 
 end
 
+local MISSION_ID = 57;
 
 --== Script;
-local MISSION_ID = 57;
 local disconnectDoorToggle;
-local winDebounce;
+local winDebounce, startDebounce;
 return function(CutsceneSequence)
 	CutsceneSequence:Initialize(function()
 		local gameController = shared.GameController;
 		
+		local MUSIC_NAME = `Inside Tracks - We Wish You A Merry Christmas`;
+		modAudio.New(MUSIC_NAME, 1842988063, "BackgroundMusic");
+
 		if gameController.Soundtrack then
 			gameController.Soundtrack:Destroy();
 		end
-		gameController.Soundtrack = modAudio.Play(script:WaitForChild("Inside Tracks - We Wish You A Merry Christmas"), workspace);
-		gameController.Soundtrack.SoundGroup = SoundService:WaitForChild("BackgroundMusic");
+		gameController.Soundtrack = modAudio.Play(MUSIC_NAME, workspace);
 
 		gameController:SetHeader("");
-		gameController:SetStatus("Complete the Klaws Obby");
+		gameController:SetStatus("Find a way into the workshop");
 
 		local locationsChecklist = {};
 		gameController.OnPlayersLocationChanged:Connect(function(data: {Players: {[Player]: string}; PlayersCount: number})
@@ -78,9 +79,9 @@ return function(CutsceneSequence)
 		modConfigurations.Set("BaseWoundedDuration", 60);
 		CutsceneSequence:NextScene("starting");
 
-		local chain1Destructible: DestructibleInstance = modDestructibles.getOrNew(workspace.Environment.Game.Chains1.Destructible);
+		local chain1Destructible: DestructibleInstance = modDestructibles.getOrNew(gameObjects.Chains1.Destructible);
 		chain1Destructible.OnDestroy:Connect(function() 
-			local ladder1 = workspace.Environment.Game.Ladder1;
+			local ladder1 = gameObjects.Ladder1;
 			
 			TweenService:Create(ladder1.PrimaryPart, TweenInfo.new(3, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), {
 				CFrame=CFrame.new(62.7170181, 9.42611027, 20.8895569, 0, 1, 0, 0, 0, 1, 1, 0, 0);
@@ -104,9 +105,9 @@ return function(CutsceneSequence)
 			end
 		end)
 
-		local liftDestructible: DestructibleInstance = modDestructibles.getOrNew(workspace.Environment.Game.LiftChains.Destructible);
-		chain1Destructible.OnDestroy:Connect(function() 
-			local lift = workspace.Environment.Game.Lift;
+		local liftDestructible: DestructibleInstance = modDestructibles.getOrNew(gameObjects.LiftChains.Destructible);
+		liftDestructible.OnDestroy:Connect(function() 
+			local lift = gameObjects.Lift;
 			
 			TweenService:Create(lift.PrimaryPart, TweenInfo.new(5, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), {
 				CFrame=CFrame.new(34.9118156, 5.6289649, -29.9117756, -1, 0, 0, 0, 1, 0, 0, 0, -1);
@@ -131,25 +132,37 @@ return function(CutsceneSequence)
 			game.Debris:AddItem(model.Part2, 0);
 		end)
 
-		--MARK: Game Exit Door
-		local exitDoorModel = workspace.Interactables.EndDoubleDoors;
-		local door: DoorInstance = modDoors.getOrNew(exitDoorModel.Door);
-		door:Toggle(true);
+		--MARK: Game Doors
+		
+		local startDoorModel = gameObjects:WaitForChild("StartArmoredDoor");
+		local startDoor: DoorInstance = modDoors.getOrNew(startDoorModel.Door);
+
+		local exitDoorModel = gameObjects:WaitForChild("EndDoubleDoors");
+		local exitDoor: DoorInstance = modDoors.getOrNew(exitDoorModel.Door);
 		
 		if disconnectDoorToggle then
 			disconnectDoorToggle();
 		end
 		disconnectDoorToggle = modDoors.OnDoorToggle:Connect(function(door, player)
-			if winDebounce then return end;
-			winDebounce = true;
+			if door == startDoor then
+				if startDebounce then return end;
+				startDebounce = true;
 
-			gameController:SetStatus(`Mr. Klaws Workshop Complete!`);
-			gameController:CompleteCoop();
-			
-			gameController.Soundtrack.TimePosition = 5;
-			TweenService:Create(gameController.Soundtrack, TweenInfo.new(1), {Volume=0.2}):Play();
-			
-			shared.Notify(game.Players:GetPlayers(), "Merry Christmas, everybody!", "Positive");
+				gameController:SetStatus("Complete the Klaws Obby");
+				gameController:BeginCoop();
+
+			elseif door == exitDoor then
+				if winDebounce then return end;
+				winDebounce = true;
+
+				gameController:SetStatus(`Mr. Klaws Workshop Complete!`);
+				gameController:CompleteCoop();
+				
+				gameController.Soundtrack.TimePosition = 5;
+				TweenService:Create(gameController.Soundtrack, TweenInfo.new(1), {Volume=0.2}):Play();
+				
+				shared.Notify(game.Players:GetPlayers(), "Merry Christmas, everybody!", "Positive");
+			end
 		end)
 	end)
 	
@@ -167,7 +180,7 @@ return function(CutsceneSequence)
 		modCharacter.CharacterProperties.CharacterCameraEnabled = false;
 
 		local modCameraGraphics = shared.require(game.ReplicatedStorage.PlayerScripts.CameraGraphics);
-		local cameraKeyframes = modCameraGraphics:InitCameraTransitions(controllerBase, 8);
+		local cameraKeyframes = modCameraGraphics:InitCameraTransitions(controllerBase, 6);
 		modCameraGraphics:PlayKeyframes(cameraKeyframes);
 		
 		modCharacter.CharacterProperties.CanMove = true;

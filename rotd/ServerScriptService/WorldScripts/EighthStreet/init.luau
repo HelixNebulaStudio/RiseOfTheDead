@@ -41,20 +41,10 @@ function WorldCore.InitGameController()
     };
 
 	local mapWaveCollapse = modWaveCollapseSystem.new(workspace.Environment.CollapseMapTemplate);
+    mapWaveCollapse.Version = 2;
     mapWaveCollapse:UpdateBaseConstraint(function(baseConstraint)
         baseConstraint.CountLimit = 16;
     end)
-	mapWaveCollapse:PrototypeConstraints({
-		-- TileRoadZ = {CountLimit=16};
-		-- TileRoadZS = {CountLimit=16};
-		-- TileRoadX = {CountLimit=16};
-		-- TileRoadXS = {CountLimit=16};
-		-- TileRoadNW = {CountLimit=16};
-		-- TileRoadSW = {CountLimit=16};
-		-- TileRoadNE = {CountLimit=16};
-		-- TileRoadSE = {CountLimit=16};
-	});
-
 
     task.spawn(function()
         while modGameModeManager.TeleportDataLoaded ~= true do task.wait() end;
@@ -74,10 +64,34 @@ function WorldCore.InitGameController()
         end
 
         mapWaveCollapse:SetSeed(MAP_SEED);
+
+        mapWaveCollapse.ParentFolder = workspace.Environment.CollapseMap;
+        mapWaveCollapse:NewPathGraph("Roads", NumberRange.new(8, 14), NumberRange.new(200, 600));
+        mapWaveCollapse:AddLayer("Roads", 9, true);
+        mapWaveCollapse:AddLayer("Buildings", 5);
+        mapWaveCollapse:AddLayer("Borders", 2);
+        mapWaveCollapse:AddLayer("Ground", 1, true);
+
+        mapWaveCollapse:SolveLayer("Roads", "CityRoads");
+
         mapWaveCollapse:Solve(workspace.Environment.CollapseMap);
 
         WorldCore.MapWaveCollapse = mapWaveCollapse;
         
+        local baseplatesFolder = workspace.Environment:FindFirstChild("Baseplates");
+        for x=-1, 1 do
+            for z=-1, 1 do
+                local baseplate = Instance.new("Part");
+                baseplate.Name = "Baseplate";
+                baseplate.Anchored = true;
+                baseplate.Color = Color3.fromRGB(32, 88, 40);
+                baseplate.Material = Enum.Material.Grass;
+                baseplate.Size = Vector3.new(1024, 10, 1024);
+                baseplate.Position = Vector3.new(x * 1024, -4.5, z * 1024);
+                baseplate.Parent = baseplatesFolder;
+            end
+        end
+
         task.delay(5, function()
             for _, player in pairs(game.Players:GetPlayers()) do
                 shared.Notify(player, "Map Seed: ".. MAP_SEED, "Inform");
