@@ -28,7 +28,7 @@ return function(player, dialog, data)
 			};
 
 			if itemDisplayLib then
-				local modSkinPerm = shared.require(game.ReplicatedStorage.Library.UsableItems.Generics.SkinPerm);
+				local modSkinPerm = shared.require(game.ReplicatedStorage.Library.UsableItemsRotd.Generics.SkinPerm);
 				local fortuneSkinId = "106";
 
 				if not modSkinPerm.HasSkinPermanent(storageItem, fortuneSkinId) then

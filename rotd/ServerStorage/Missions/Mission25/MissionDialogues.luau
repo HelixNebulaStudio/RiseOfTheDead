@@ -44,7 +44,7 @@ if RunService:IsServer() then
 			if mission.ProgressionPoint == 2 then
 				dialog:AddChoice("xmasramp_done", function(dialog)
 					dialog:AddChoice("xmasramp_almost", function(dialog)
-						local modUnlockPack = shared.require(game.ReplicatedStorage.Library.UsableItems.Generics.UnlockPack);
+						local modUnlockPack = shared.require(game.ReplicatedStorage.Library.UsableItemsRotd.Generics.UnlockPack);
 						modUnlockPack.UnlockPack(player, "SkinsPacks", "Xmas");
 
 						modMission:CompleteMission(player, missionId);

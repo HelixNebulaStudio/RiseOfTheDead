@@ -42,11 +42,17 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 	window.OnToggle:Connect(function(visible, storageItem)
         if storageItem then
             activeStorageItem = storageItem;
+        elseif activeStorageItem == nil then
+            activeStorageItem = modData.FindItemIdFromCharacter("disguisekit");
         end
 		if visible then
+			if activeStorageItem == nil then
+				window:Close();
+				return;
+			end
 			interface:HideAll{[window.Name]=true;};
 			task.spawn(function()
-				remoteDisguiseKitRemote:InvokeServer(storageItem.ID, "open");
+				remoteDisguiseKitRemote:InvokeServer(activeStorageItem.ID, "open");
 			end)
             window:Update();
 		end
@@ -199,4 +205,3 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 end
 
 return interfacePackage;
-

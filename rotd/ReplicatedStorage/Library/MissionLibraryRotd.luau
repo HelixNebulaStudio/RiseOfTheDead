@@ -3335,7 +3335,7 @@ MissionLibrary.New{
 	};
 	SaveData = {
 		Raid = function()
-			local list = {
+			local list = { -- Raids unlocked by default.
 				"Office";
 				"BanditOutpost";
 				"Tombs";

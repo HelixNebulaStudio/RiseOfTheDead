@@ -121,7 +121,9 @@ function treePackage.MimicMorph(npcClass: NpcClass)
             
             local clone = obj:Clone();
             for _, obj in pairs(clone:GetDescendants()) do
-                if obj:IsA("JointInstance") or obj:IsA("LuaSourceContainer") then
+                if obj:IsA("JointInstance") 
+                or obj:IsA("LuaSourceContainer") 
+                or obj.Name == "AccessoryRigidConstraint" then
                     obj:Destroy();
                 end
             end
@@ -248,11 +250,18 @@ function treePackage.TransformLarge(npcClass: NpcClass)
     for a=1, #scaleAccessories do
         local accessory = scaleAccessories[a];
         local handle = accessory:FindFirstChild("Handle");
-        local weld = handle and handle:FindFirstChild("AccessoryWeld");
-        if weld and weld.Part1 == npcClass.Head then
-            game.Debris:AddItem(accessory, 0);
+
+        for _, weld in pairs(handle:GetChildren()) do
+            if weld.Name ~= "AccessoryWeld" and weld.Name ~= "AccessoryRigidConstraint" then continue; end;
+            weld:Destroy();
             continue;
         end
+
+        -- local weld = handle and handle:FindFirstChild("AccessoryWeld");
+        -- if weld and weld.Part1 == npcClass.Head then
+        --     game.Debris:AddItem(accessory, 0);
+        --     continue;
+        -- end
 
         local accessoryScaler = Instance.new("NumberValue");
         accessoryScaler.Name = accessory.Name;

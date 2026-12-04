@@ -144,7 +144,7 @@ if RunService:IsServer() then
 			local itemDisplayLib = storageItem and modWorkbenchLibrary.ItemAppearance[storageItem.ItemId];
 			
 			if itemDisplayLib then
-				local modSkinPerm = shared.require(game.ReplicatedStorage.Library.UsableItems.Generics.SkinPerm);
+				local modSkinPerm = shared.require(game.ReplicatedStorage.Library.UsableItemsRotd.Generics.SkinPerm);
 				local winterFestSkinId = "105";
 	
 				if not modSkinPerm.HasSkinPermanent(storageItem, winterFestSkinId) then

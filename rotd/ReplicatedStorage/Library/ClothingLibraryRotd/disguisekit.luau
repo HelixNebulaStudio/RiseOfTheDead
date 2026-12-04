@@ -12,6 +12,8 @@ local attirePackage = {
 		GasProtection = 0.1;
 	};
 	Properties={};
+
+	KeyIdControls = {["KeyDisguiseKit"]={Index=1; WindowName="DisguiseKit";};};
 };
 
 function attirePackage.newClass()

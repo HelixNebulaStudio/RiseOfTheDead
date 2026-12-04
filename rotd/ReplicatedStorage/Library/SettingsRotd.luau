@@ -29,6 +29,9 @@ function modSettings.onRequire()
     modSettings.Add("KeyWindowWorkbench", uiKeyCheck);
     modSettings.Add("KeyWindowMapMenu", uiKeyCheck);
 
+    --MARK: Item Keys;
+    modSettings.Add("KeyDisguiseKit", uiKeyCheck);
+
 	modSettings.Add("KeyScoreboardToggle", uiKeyCheck);
 	modSettings.Add("KeyWindowGambitShop", uiKeyCheck);
     
@@ -46,7 +49,6 @@ function modSettings.onRequire()
 		{Order=1; Type="Border"; Text="Rise of the Dead"};
 
         {Order=2; Type="Option"; Id="KeyToggleSpecial"; Text="Toggle/Trigger Special"; };
-        {Order=3; Type="Option"; Id="KeyTogglePat"; Text="Toggle Portable Auto Turret"; };
     
         {Order=115; Type="Option"; Id="KeyWindowFactionsMenu"; Text="Factions Menu"; };
         {Order=116; Type="Option"; Id="KeyWindowMissions"; Text="Missions Menu"; };
@@ -57,9 +59,13 @@ function modSettings.onRequire()
         {Order=121; Type="Option"; Id="KeyWindowWorkbench"; Text="Portable Workbench"; Gamepass="PortableWorkbench";};
         {Order=122; Type="Option"; Id="KeyWindowSafehome"; Text="Safehome Menu"; };
 
-		{Order=500; Type="Border"; Text="Nekron's Gambit"};
-		{Order=501; Type="Option"; Id="KeyScoreboardToggle"; Text="Scoreboard"; };
-		{Order=502; Type="Option"; Id="KeyWindowGambitShop"; Text="Shop"; };
+		{Order=201; Type="Border"; Text="Items"};
+        {Order=202; Type="Option"; Id="KeyTogglePat"; Text="Toggle Portable Auto Turret"; };
+        {Order=203; Type="Option"; Id="KeyDisguiseKit"; Text="Use Disguise Kit"; };
+
+		-- {Order=500; Type="Border"; Text="Nekron's Gambit"};
+		-- {Order=501; Type="Option"; Id="KeyScoreboardToggle"; Text="Scoreboard"; };
+		-- {Order=502; Type="Option"; Id="KeyWindowGambitShop"; Text="Shop"; };
 	};
 end
 
