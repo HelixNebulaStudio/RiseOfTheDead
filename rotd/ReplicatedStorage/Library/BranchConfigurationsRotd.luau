@@ -968,6 +968,7 @@ function modBranchConfigurations.onRequire()
         end
         if curWorldName == "Safehome" then
             modConfigurations.Set("AutoMarkEnemies", true);
+            modConfigurations.Set("FogOfWar", true);
         end
 
     elseif curWorldInfo.WorldType == WORLD_TYPES.Cutscene then

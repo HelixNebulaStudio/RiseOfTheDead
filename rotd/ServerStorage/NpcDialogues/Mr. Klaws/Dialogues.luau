@@ -56,6 +56,8 @@ Dialogues.DialogueStrings = {
 };
 
 if RunService:IsServer() then
+	local modCustomizationData = shared.require(game.ReplicatedStorage.Library.CustomizationData);
+	
 	-- MARK: DialogueHandler
 	Dialogues.DialogueHandler = function(player, dialog, data)
 		local modGlobalVars = shared.require(game.ReplicatedStorage:WaitForChild("GlobalVariables"));
@@ -152,14 +154,20 @@ if RunService:IsServer() then
 					dialog:AddDialog(dialogPacket, function(dialog)
 						modSkinPerm.AddSkinPermanent(storageItem, winterFestSkinId);
 	
-						if playerClass.WieldComp.ToolHandler and playerClass.WieldComp.ToolHandler.Prefabs then
-							local toolModels = playerClass.WieldComp.ToolHandler.Prefabs;
-							for a=1, #toolModels do
-								if toolModels.WeaponModels[a]:IsA("Model") then
-									local modColorsLibrary = shared.require(game.ReplicatedStorage.Library.ColorsLibrary);
-									modColorsLibrary.ApplyAppearance(toolModels.WeaponModels[a], storageItem.Values);
-								end
-							end
+						if playerClass.WieldComp.ItemId then
+							task.spawn(function()
+								if playerClass.WieldComp.ItemId ~= storageItem.ItemId then return end;
+
+								local toolModels = playerClass.WieldComp.ToolHandler and playerClass.WieldComp.ToolHandler.Prefabs or nil;
+								if toolModels == nil then return end;
+
+								modCustomizationData.LoadCustomization({
+									ToolModels = toolModels;
+									ItemId = storageItem.ItemId;
+									CustomizationData = storageItem:GetValues("_Customs");
+									SkinId = storageItem:GetValues("ActiveSkin");
+								});
+							end)
 						end
 						
 						for a=1, #itemList do
