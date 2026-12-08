@@ -19,6 +19,9 @@ local WorldCore = shared.require(game.ReplicatedStorage.Library.WorldCoreClassRo
 function WorldCore.onRequire()
     if RunService:IsServer() then
         local modDeadZone = shared.require(script.DeadZone, WorldCore);
+        local modFactionSafehome = shared.require(script.FactionSafehome, WorldCore);
+        local modPlayerSafehome = shared.require(script.PlayerSafehome, WorldCore);
+
         local remoteSafehomeRequest = modRemotesManager:Get("SafehomeRequest");
 
         WorldCore:initDeadzoneChunks();
@@ -39,13 +42,9 @@ function WorldCore.onRequire()
             end
 
             if headquarterData then
-                shared.require(script.FactionSafehome, WorldCore);
-
                 WorldCore:loadFactionSafehome(headquarterData);
                 return;
             end
-
-            shared.require(script.PlayerSafehome, WorldCore);
 
             local chunkVec = WorldCore:AllocateChunk();
             WorldCore:loadSafehome(player, chunkVec);

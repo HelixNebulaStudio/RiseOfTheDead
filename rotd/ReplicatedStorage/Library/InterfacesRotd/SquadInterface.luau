@@ -74,6 +74,7 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
                 local radialHealthBarObj = hudObjects.RadialHealthBar;
 
                 local squadPlayerClass: PlayerClass = shared.modPlayers.getByName(name);
+                local localChar = shared.modPlayers.findLocalCharacter(name);
                 if squadPlayerClass then
                     if radialHealthBarObj == nil then
                         radialHealthBarObj = modRadialImage.new(RADIAL_CONFIG, radialBar);
@@ -88,6 +89,15 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
                     end
 
                     radialHealthBarObj.Humanoid = squadPlayerClass.Humanoid;
+                    if name ~= localPlayer.Name then
+                        if hideSquadMarkers ~= true then
+                            modMarkers.SetMarker(name, name, name, modMarkers.MarkerTypes.Player);
+                        else
+                            modMarkers.ClearMarker(name);
+                        end
+                    end
+
+                elseif localChar then
                     if name ~= localPlayer.Name then
                         if hideSquadMarkers ~= true then
                             modMarkers.SetMarker(name, name, name, modMarkers.MarkerTypes.Player);

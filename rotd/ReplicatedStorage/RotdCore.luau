@@ -10,7 +10,7 @@ local random = Random.new();
 local modGlobalVars = shared.require(game.ReplicatedStorage.GlobalVariables);
 modGlobalVars.DevVersion="3.1.x";
 modGlobalVars.GameVersion = "3.1";
-modGlobalVars.GameBuild = "7";
+modGlobalVars.GameBuild = "8";
 modGlobalVars.ModeVerLabel = `$Fps fps\t$UpTime\tRotd $GameVersion $BranchName $IsMobile`;
 
 --==
@@ -67,6 +67,7 @@ if RunService:IsServer() then
     
     modMission = shared.require(game.ServerScriptService.ServerLibrary.Mission);
     modEvents = shared.require(game.ServerScriptService.ServerLibrary.Events);
+    modServerManager = shared.require(game.ServerScriptService.ServerLibrary.ServerManager);
     modLeaderboardService = shared.require(game.ReplicatedStorage.Library.LeaderboardService);
     modLiveLoggingService = shared.require(game.ServerScriptService.ServerLibrary.LiveLoggingServiceRotd);
 
@@ -540,6 +541,171 @@ function RotdCore.onRequire()
 
     if RunService:IsServer() then
         shared.require(game.ServerScriptService.ServerLibrary.WorldNaturalResource);
+                        
+        local remotes = game.ReplicatedStorage.Remotes;
+        local remoteWorldTravelRequest = remotes.Interactable.WorldTravelRequest;
+
+        local travelDebounce = {};
+
+        -- MARK: Safehome travel
+        local function sendSafehomeTravelRequest(player: Player, targetPlayer: Player)
+            local profile = shared.modProfile:Get(player);
+            if profile == nil then return end;
+
+            if profile.LastPlayerTravelRequest and tick()-profile.LastPlayerTravelRequest < 20 then
+                shared.Notify(player, "Please wait before sending another travel request.", "Negative");
+                return;
+            end
+            profile.LastPlayerTravelRequest = tick();
+
+            local targetProfile = shared.modProfile:Get(targetPlayer);
+            if targetProfile == nil then return end;
+
+            if targetProfile.Settings and targetProfile.Settings.DisabledTravelRequests == 1 then
+                shared.Notify(player, targetPlayer.Name.." has travel requests disabled.", "Negative");
+                return;
+            end
+
+            if targetProfile.TravelRequests == nil then targetProfile.TravelRequests = {} end;
+
+            local requestData = {
+                VisitorId=player.UserId;
+                UserName=player.Name;
+                PlaceId=game.PlaceId;
+            };
+            targetProfile.TravelRequests[player.Name] = requestData;
+
+            local remoteTravelRequest = modRemotesManager:Get("TravelRequest");
+            remoteTravelRequest:FireClient(targetPlayer, requestData);
+
+            shared.Notify(targetPlayer, player.Name.." is requesting to travel to you. Check "..player.Name.." in the social menu.", "Inform");
+            shared.Notify(player, "Travel request sent to "..targetPlayer.Name..".", "Inform");
+        end
+
+        local function acceptSafehomeTravelRequest(player: Player, requester: Player)
+            local profile = shared.modProfile:Get(player);
+            if profile == nil or profile.TravelRequests == nil then return end;
+
+            if profile.TravelRequests[requester.Name] == nil then
+                shared.Notify(player, "No travel request from "..requester.Name..".", "Negative");
+                return;
+            end
+
+            local targetClass: PlayerClass = shared.modPlayers.get(player);
+            local targetCf = targetClass and targetClass:GetCFrame();
+            if targetCf == nil then
+                shared.Notify(player, "Could not find your position.", "Negative");
+                return;
+            end
+
+            local requesterClass: PlayerClass = shared.modPlayers.get(requester);
+            if requesterClass then
+                requesterClass.SafeCFrame = targetCf;
+                requesterClass:SetCFrame(targetCf);
+                shared.Notify(requester, "Traveling to "..player.Name.."..", "Positive");
+            end
+
+            profile.TravelRequests[requester.Name] = nil;
+        end
+
+        function remoteWorldTravelRequest.OnServerInvoke(player, travelType, data)
+            local canFastTravel = modMission.canFastTravel(player, function(missionLib)
+                shared.Notify(player, `Can not travel to people when mission "{missionLib.Name}" is active.`, "Negative");
+            end);
+            if not canFastTravel then
+                return;
+            end
+
+            if travelDebounce[player.Name] and tick()-travelDebounce[player.Name] < 30 then return end;
+            travelDebounce[player.Name] = tick();
+            
+            local profile: ProfileRotd = shared.modProfile:Get(player) :: ProfileRotd;
+            
+            local success = false;
+            if travelType == "Social" then
+                local targetName = data;
+                if game.Players:FindFirstChild(targetName) then
+
+                    if shared.WorldName == "Safehome" then
+                        travelDebounce[player.Name] = nil;
+                        sendSafehomeTravelRequest(player, game.Players:FindFirstChild(targetName) :: Player);
+                        return;
+                    end
+
+                    shared.Notify(player, "Player is in the same world.", "Negative");
+                    return;
+                end
+                
+                local gameSave: GameSaveRotd = profile:GetActiveSave() :: GameSaveRotd;
+                local beginningMission = gameSave and gameSave.Missions:Get(1);
+                
+                if beginningMission and beginningMission.Type == 3 then
+                    success = modServerManager:TravelToPlayer(player, targetName);
+                else
+                    shared.Notify(player, "You can't join a friend yet. Start campaign first.", "Negative");
+                end
+                
+            elseif travelType == "TravelRequest" then
+                local targetName = data;
+                
+                if game.Players:FindFirstChild(targetName) then
+
+                    if shared.WorldName == "Safehome" then
+                        travelDebounce[player.Name] = nil;
+                        sendSafehomeTravelRequest(player, game.Players:FindFirstChild(targetName) :: Player);
+                        return;
+                    end
+
+                    shared.Notify(player, "Player is in the same world.", "Negative");
+                    return;
+                end
+
+                modServerManager:SendTravelRequest(player, targetName);
+                
+            elseif travelType == "AcceptTravel" then
+                local targetName = data;
+                
+                if game.Players:FindFirstChild(targetName) then
+
+                    if shared.WorldName == "Safehome" then
+                        travelDebounce[player.Name] = nil;
+                        acceptSafehomeTravelRequest(player, game.Players:FindFirstChild(targetName) :: Player);
+                        return;
+                    end
+
+                    shared.Notify(player, "Player is in the same world.", "Negative");
+                    return;
+                end
+
+                modServerManager:AcceptTravelRequest(player, targetName);
+                
+            elseif travelType == "Interact" then
+                local src = data;
+                local part = src and src.Parent;
+                
+                if part == nil or player:DistanceFromCharacter(part:IsA("Model") and part:GetPrimaryPartCFrame().Position or part.Position) > 17 then
+                    return "Too far from object.";
+                end;
+                
+                local interactData = shared.saferequire(player, src);
+                if interactData then
+                    local gameSave: GameSaveRotd = profile:GetActiveSave() :: GameSaveRotd;
+
+                    if interactData.SetSpawn and profile and gameSave then
+                        gameSave.Spawn = interactData.SetSpawn;
+                        Debugger:StudioWarn(`Set spawn from ({gameSave.Spawn}) to (Travel = {interactData.SetSpawn})`);
+                    end
+
+                    success = modServerManager:Travel(player, interactData.WorldId);
+                end;
+                
+            end
+
+            travelDebounce[player.Name] = nil;
+            return success;
+        end
+
+
     end
 end
 

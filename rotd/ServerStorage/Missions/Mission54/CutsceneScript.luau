@@ -50,11 +50,17 @@ return function(CutsceneSequence)
 		if mission == nil then return end;
 		
 		local safehomeClass = shared.WorldCore:GetSafehomeClass(player);
+		local factionSafehomeClass;
 		while safehomeClass == nil do
 			task.wait(1);
 			Debugger:Log("Waiting for safehome class.");
 			safehomeClass = shared.WorldCore:GetSafehomeClass(player);
+			factionSafehomeClass = shared.WorldCore:GetFactionSafehomeClass();
+			if factionSafehomeClass then
+				break;
+			end
 		end
+		if factionSafehomeClass then return end;
 
 		local playerClass = shared.modPlayers.get(player);
 

@@ -51,6 +51,13 @@ function FactionSafehome.loadFactionSafehome(self: any, headquarterData)
     safehomeClass:LoadCustomization(safehomeCustomizations);
 
     Debugger:Log("Host data Safehome activeSafehomeId", activeSafehomeId);
+    
+    local spawnAtt = safehomeClass:GetNpcSpot("Patrick");
+    local patrickNpcClass: NpcClass = shared.modNpcs.spawn2{
+        Name = "Patrick";
+        CFrame = spawnAtt.WorldCFrame;
+    }
+    safehomeClass:AddNpc(patrickNpcClass);
 end
 
 

@@ -4,7 +4,7 @@ local RunService = game:GetService("RunService");
 local TextService = game:GetService("TextService");
 local BadgeService = game:GetService("BadgeService");
 local GroupService = game:GetService("GroupService");
-
+local CollectionService = game:GetService("CollectionService");
 
 local localPlayer = game.Players.LocalPlayer;
 
@@ -907,6 +907,7 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
                 else
                     titleLabel.Text = "No Title";
                 end
+
             else
                 -- not ingame
                 locationLabel.Visible = true;
@@ -916,6 +917,11 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
                     or (listingData.PlaceId and modBranchConfigurations.GetWorldName(listingData.PlaceId))
                     or (playerData and (playerData.PlaceId and modBranchConfigurations.GetWorldName(playerData.PlaceId)
                                         or playerData.WorldName));
+
+                local charModel = shared.modPlayers.findLocalCharacter(curPlayerName);
+                if charModel then
+                    worldName = shared.WorldName;
+                end
 
                 local worldDisplayName = modBranchConfigurations.GetWorldDisplayName(worldName);
                 if worldDisplayName == "Unknown World" then
@@ -1079,7 +1085,7 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
         serverTab.Visible = showServerTab;
 
         for name, listing in pairs(binds.ActivePlayerListing or {}) do
-            if updated[name] == nil then
+            if updated[name] == nil and shared.modPlayers.findLocalCharacter(name) == nil then
                 binds.ActivePlayerListing[name] = nil;
                 game.Debris:AddItem(listing, 0);
             end
@@ -1113,8 +1119,38 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 
     searchBar:GetPropertyChangedSignal("Text"):Connect(function()
         local filter = searchBar.Text:lower();
+        local exist = false;
         for name, listing in pairs(binds.ActivePlayerListing or {}) do
             listing.Visible = filter == "" or name:lower():match(filter) ~= nil;
+            exist = true;
+        end
+
+        if not exist then
+            local matchingChars = {};
+
+            local charList = CollectionService:GetTagged("PlayerCharacters")
+            for _, char in pairs(charList) do
+                if char.Name == localPlayer.Name then continue end;
+                if char.Name:lower():match(filter) == nil then continue end;
+
+                table.insert(matchingChars, char);
+            end
+
+            for _, char: Model in pairs(matchingChars) do
+                local playerName = char.Name;
+                local listingButton = binds.ActivePlayerListing[playerName];
+                if listingButton == nil then
+                    local player = game.Players:GetPlayerFromCharacter(char);
+                    local userId = player and player.UserId or char:GetAttribute("UserId");
+
+                    listingButton = UpdateListing{
+                        Name = playerName;
+                        UserId = userId;
+                    };
+                    listingButton.LayoutOrder = 1000;
+                end
+                listingButton.Visible = true;
+            end
         end
     end)
 
