@@ -29,6 +29,19 @@ end
 
 local CHUNK_SIZE = 512;
 
+local function notifySafehomeChunkClaim(chunkVec: Vector2?, isClaimed: boolean)
+    local worldCore = shared.WorldCore;
+    if worldCore == nil or chunkVec == nil then return end;
+
+    local notifyFunc = isClaimed and worldCore.ClaimSafehomeChunk or worldCore.ReleaseSafehomeChunk;
+    if notifyFunc == nil then return end;
+
+    local success, err = pcall(notifyFunc, worldCore, chunkVec);
+    if not success then
+        Debugger:Warn("Failed to notify safehome chunk state", err);
+    end
+end
+
 local SafehomeClass = {};
 SafehomeClass.__index = SafehomeClass;
 
@@ -84,6 +97,7 @@ end
 
 function SafehomeClass:Destroy()
     Debugger:Warn(`SafehomeClass:Destroy()`);
+    notifySafehomeChunkClaim(self.ChunkVec, false);
     self.Garbage:Destruct();
     table.clear(self.InteractConfigList);
     table.clear(self.DestructConfigList);
@@ -313,6 +327,8 @@ function SafehomeClass:ChangeMap(mapId: string)
 
     self:TeleportPlayersToSpawn();
 
+    notifySafehomeChunkClaim(self.ChunkVec, true);
+
     self.IsLoading = false;
 end
 
@@ -348,7 +364,7 @@ function SafehomeClass:TeleportPlayersToSpawn()
         local playerClass: PlayerClass = shared.modPlayers.get(player);
         if playerClass == nil then continue end;
 
-        local shouldTeleport = (player == self.Owner);
+        local shouldTeleport = (player == self.Owner) or (self.FactionTag ~= nil);
 
         if not shouldTeleport then
             local rootPart = playerClass.RootPart;

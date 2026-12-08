@@ -156,9 +156,14 @@ function modWorldCoreClass:SpawnGift(player: Player, giftId: string, giftCf: CFr
     local profile: ProfileRotd = shared.modProfile:Get(player) :: ProfileRotd;
 
     local content = {};
-    if modEvents:GetEvent(player, giftId) == nil then
-        modEvents:NewEvent(player, {Id=giftId});
-        content = modCrates.GenerateRewards(giftId);
+
+    local eventPack = modEvents:GetEvent(player, giftId)
+    if eventPack == nil or eventPack.ResetTime == nil or os.time() > eventPack.ResetTime then
+        modEvents:NewEvent(player, {
+            Id = giftId;
+            ResetTime = os.time() + shared.Const.MonthSecs;
+        });
+        content = modCrates.GenerateRewards(giftId); 
     end
 
     profile.Garbage:Tag(modCrates.spawn(giftId, giftCf, {player}, content, true));

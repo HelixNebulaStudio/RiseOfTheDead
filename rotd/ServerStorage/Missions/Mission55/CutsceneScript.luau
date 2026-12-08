@@ -30,7 +30,6 @@ return function(CutsceneSequence)
 		return;
 	end;
 
-	local spawnCf = CFrame.new(109.12, 2.55, -79.31) * CFrame.Angles(0, math.pi/2, 0);
 	CutsceneSequence:Initialize(function()
 		local players = CutsceneSequence:GetPlayers();
 		local player: Player = players[1];
@@ -42,16 +41,12 @@ return function(CutsceneSequence)
 		Debugger:WarnClient(player, `AnotherSurvivor>>  Loading Cutscene..`);
 
 		local safehomeClass = shared.WorldCore:GetSafehomeClass(player);
-		local lc = 0;
 		while safehomeClass == nil and game.Players:IsAncestorOf(player) do
 			safehomeClass = shared.WorldCore:GetSafehomeClass(player);
 			task.wait(1);
-			lc += 1;
-			if lc > 30 then
-				Debugger:WarnClient(player, `AnotherSurvivor>>  Still waiting for cutscene to load ({lc})..`);
-			end
+			if workspace:GetAttribute("FactionHeadquarters") then break; end;
 		end
-		if safehomeClass.FactionTag then 
+		if workspace:GetAttribute("FactionHeadquarters") then
 			Debugger:WarnClient(player, "AnotherSurvivor>>  Mission skipped in faction hq.");
 			return
 		end;
@@ -110,6 +105,9 @@ return function(CutsceneSequence)
 					shared.Notify(player, arriveStr, "Inform");
 					Debugger:WarnClient(player, arriveStr);
 					
+					local playerClass = shared.modPlayers.get(player);
+					local spawnCf = safehomeClass:GetSpawnCFrame() or playerClass:GetCFrame();
+
 					local survivorNpcClass: NpcClass = modNpcs.getPlayerNpc(player, newNpcName);
 
 					if survivorNpcClass == nil or survivorNpcClass.HealthComp.IsDead then

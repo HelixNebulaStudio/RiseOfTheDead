@@ -78,7 +78,7 @@ local function addSafehomeChunk(chunkVec: Vector2)
 end
 
 local function removeSafehomeChunk(chunkVec: Vector2)
-    if chunkVec == Vector2.zero then return end; -- origin is always a safehome anchor
+    if chunkVec == Vector2.zero then return end;
 
     for i = #SAFEHOME_CHUNKS, 1, -1 do
         if SAFEHOME_CHUNKS[i] == chunkVec then
@@ -102,6 +102,8 @@ function DeadZone.onRequire(worldCore)
     WorldCore.FreeChunk = DeadZone.FreeChunk;
     WorldCore.initDeadzoneChunks = DeadZone.initDeadzoneChunks;
     WorldCore.IsChunkInUse = DeadZone.IsChunkInUse;
+    WorldCore.ClaimSafehomeChunk = DeadZone.ClaimSafehomeChunk;
+    WorldCore.ReleaseSafehomeChunk = DeadZone.ReleaseSafehomeChunk;
 end
 
 local function getRandomChunkVec(): Vector2
@@ -212,6 +214,8 @@ local GRASS_COLOR = Color3.fromRGB(32, 88, 40);
 
 local chunks: { [string]: Part } = {};
 local chunkCoords: { [string]: Vector2? } = {};
+local chunkPlaceholders: { [string]: boolean } = {};
+local claimedSafehomeChunks: { [string]: boolean } = {};
 local realPlayers: { [Player]: boolean } = {};
 
 local chunkZombies: { [string]: { NpcClass } } = {};
@@ -244,6 +248,8 @@ end
 local function clearChunks(): ()
     table.clear(chunks);
     table.clear(chunkCoords);
+    table.clear(chunkPlaceholders);
+    table.clear(claimedSafehomeChunks);
 
     for key in pairs(chunkZombies) do
         destroyChunkZombies(key);
@@ -442,12 +448,12 @@ local function spawnBouldersOnChunk(baseplate: Part, cx: number, cz: number)
     end
 end
 
-local function createChunkBaseplate(cx: number, cz: number, parent: Folder): Part
+local function createChunkBaseplate(cx: number, cz: number, parent: Folder, isPlaceholder: boolean?): Part
     local centerX = ORIGIN.X + cx * CHUNK_SIZE;
     local centerZ = ORIGIN.Z + cz * CHUNK_SIZE;
 
     local baseplate = Instance.new("Part");
-    baseplate.Name = "Chunk_" .. chunkKey(cx, cz);
+    baseplate.Name = `{isPlaceholder and "Placeholder" or "Chunk"}_{chunkKey(cx, cz)}`;
     baseplate.Anchored = true;
     baseplate.Size = Vector3.new(CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_SIZE);
     baseplate.Position = Vector3.new(centerX, GROUND_LEVEL_Y - CHUNK_HEIGHT / 2, centerZ);
@@ -459,8 +465,12 @@ local function createChunkBaseplate(cx: number, cz: number, parent: Folder): Par
     baseplate:SetAttribute("ChunkZ", cz);
     baseplate:SetAttribute("ChunkSize", CHUNK_SIZE);
 
-    spawnTreesOnChunk(baseplate, cx, cz);
-    spawnBouldersOnChunk(baseplate, cx, cz);
+    if isPlaceholder then
+        baseplate:SetAttribute("SafehomePlaceholder", true);
+    else
+        spawnTreesOnChunk(baseplate, cx, cz);
+        spawnBouldersOnChunk(baseplate, cx, cz);
+    end
 
     baseplate.Parent = parent;
 
@@ -477,15 +487,54 @@ local function updateChunks(playerChunks: { Vector2 }): ()
     local folder = getOrCreateChunksFolder();
 
     local desired: { [string]: Vector2 } = {};
+    local placeholderDesired: { [string]: boolean } = {};
     for _, chunkPos in ipairs(playerChunks) do
         for cx = chunkPos.X - LOAD_RADIUS, chunkPos.X + LOAD_RADIUS do
             for cz = chunkPos.Y - LOAD_RADIUS, chunkPos.Y + LOAD_RADIUS do
-                if isReservedChunk(cx, cz) then
+                local key = chunkKey(cx, cz);
+
+                local reserved = isReservedChunk(cx, cz);
+                if reserved and claimedSafehomeChunks[key] then
                     continue;
                 end
 
-                desired[chunkKey(cx, cz)] = Vector2.new(cx, cz);
+                desired[key] = Vector2.new(cx, cz);
+                if reserved then
+                    placeholderDesired[key] = true;
+                end
             end
+        end
+    end
+
+    for key, part in pairs(chunks) do
+        local coord = chunkCoords[key];
+        local destroy = false;
+
+        if coord == nil then
+            destroy = true;
+        elseif claimedSafehomeChunks[key] then
+            destroy = true;
+        elseif chunkPlaceholders[key] and not isReservedChunk(coord.X, coord.Y) then
+            destroy = true;
+        else
+            local keep = false;
+            for _, chunkPos in ipairs(playerChunks) do
+                local distance = math.max(math.abs(coord.X - chunkPos.X), math.abs(coord.Y - chunkPos.Y));
+                if distance <= UNLOAD_RADIUS then
+                    keep = true;
+                    break;
+                end
+            end
+
+            destroy = not keep;
+        end
+
+        if destroy then
+            part:Destroy();
+            chunks[key] = nil;
+            chunkCoords[key] = nil;
+            chunkPlaceholders[key] = nil;
+            destroyChunkZombies(key);
         end
     end
 
@@ -494,38 +543,35 @@ local function updateChunks(playerChunks: { Vector2 }): ()
             continue;
         end
 
-        chunks[key] = createChunkBaseplate(coord.X, coord.Y, folder);
+        local isPlaceholder = placeholderDesired[key] == true;
+        chunks[key] = createChunkBaseplate(coord.X, coord.Y, folder, isPlaceholder);
         chunkCoords[key] = coord;
-    end
-
-    for key, part in pairs(chunks) do
-        local coord = chunkCoords[key];
-        if coord == nil then
-            part:Destroy();
-            chunks[key] = nil;
-            destroyChunkZombies(key);
-            continue;
-        end
-
-        local keep = false;
-        for _, chunkPos in ipairs(playerChunks) do
-            local distance = math.max(math.abs(coord.X - chunkPos.X), math.abs(coord.Y - chunkPos.Y));
-            if distance <= UNLOAD_RADIUS then
-                keep = true;
-                break;
-            end
-        end
-
-        if not keep or isReservedChunk(coord.X, coord.Y) then
-            part:Destroy();
-            chunks[key] = nil;
-            chunkCoords[key] = nil;
-            destroyChunkZombies(key);
-        end
+        chunkPlaceholders[key] = isPlaceholder or nil;
     end
 end
 
---== Zombie spawning
+function DeadZone.ClaimSafehomeChunk(self: any, chunkVec: Vector2?)
+    if chunkVec == nil then return end;
+
+    local key = chunkKey(chunkVec.X, chunkVec.Y);
+    claimedSafehomeChunks[key] = true;
+
+    local part = chunks[key];
+    if part == nil then return end;
+
+    part:Destroy();
+    chunks[key] = nil;
+    chunkCoords[key] = nil;
+    chunkPlaceholders[key] = nil;
+    destroyChunkZombies(key);
+end
+
+function DeadZone.ReleaseSafehomeChunk(self: any, chunkVec: Vector2?)
+    if chunkVec == nil then return end;
+    claimedSafehomeChunks[chunkKey(chunkVec.X, chunkVec.Y)] = nil;
+end
+
+--==MARK: Zombie spawning
 local function isZombieAlive(npcClass: NpcClass?): boolean
     if npcClass == nil then return false end;
 
