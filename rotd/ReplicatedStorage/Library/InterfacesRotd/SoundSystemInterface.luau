@@ -68,7 +68,7 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 	end)
 
 	interface.Garbage:Tag(workspace.ChildAdded:Connect(function(child)
-		if child.Name == "GlobalSoundSystem" then
+		if child.Name == `SafehomeSoundSystem_{localPlayer.UserId}` then
 			local function update()
 				if child.IsPlaying then
 					mainFrame.playButton.Text = "Stop";

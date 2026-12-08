@@ -159,7 +159,7 @@ if RunService:IsServer() then
 	
 		local list = modStorage.listItemIdFromStorages("wantedposter", player);
 	
-		local safehomeClass = shared.WorldCore.SafehomeClass;
+		local safehomeClass = shared.WorldCore:GetSafehomeClass(player);
 		if #list > 0 and safehomeClass and safehomeClass.FactionTag == nil then
 	
 			local dialogPacket = {

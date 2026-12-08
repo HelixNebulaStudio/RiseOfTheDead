@@ -95,7 +95,7 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 	end
 	
 	
-	interface.Garbage:Tag(workspace:GetAttributeChangedSignal("SafehomeMap"):Connect(function()
+	interface.Garbage:Tag(localPlayer:GetAttributeChangedSignal("SafehomeMap"):Connect(function()
 		if windowFrame.Visible then
 			window:Update();
 		end
@@ -153,7 +153,7 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 				local setButton = new:WaitForChild("setButton");
 				local inspectButton = new:WaitForChild("inspectButton");
 
-				if workspace:GetAttribute("SafehomeMap") == safehomeLib.Id then
+				if localPlayer:GetAttribute("SafehomeMap") == safehomeLib.Id then
 					inspectButton.Visible = false;
 					setButton.Text = "Active";
 					setButton.AutoButtonColor = false;
@@ -253,7 +253,8 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 			
 			local customizationData = homesData.Customization;
 			
-			local safehomeCustomizableFolder = workspace.Environment:FindFirstChild("Customizable");
+			local safehomeEnvironmentFolder = workspace.Environment:FindFirstChild(`Safehome_{localPlayer.UserId}`);
+			local safehomeCustomizableFolder = safehomeEnvironmentFolder and safehomeEnvironmentFolder:FindFirstChild("Customizable");
 			if safehomeCustomizableFolder then
 				
 				for _, obj in pairs(safehomeCustomizableFolder:GetChildren()) do

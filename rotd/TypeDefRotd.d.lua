@@ -56,6 +56,7 @@ export type ProfileRotd = Profile & {
 --MARK: GameSaveRotd
 export type GameSaveRotd = GameSave & {
     Spawn: string;
+    LastHealth: number;
     
     Wardrobe: Storage;
     Masteries: anydict;
@@ -64,6 +65,8 @@ export type GameSaveRotd = GameSave & {
     -- @methods
     GetMasteries: (GameSaveRotd, itemId: string) -> number;
     SetMasteries: (GameSaveRotd, itemId: string, amount: number) -> nil;
+
+    CalculateLevel: (GameSaveRotd) -> nil;
 }
 
 --MARK: EquipmentClass

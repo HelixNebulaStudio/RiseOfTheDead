@@ -646,6 +646,10 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
     local function UpdateListing(listingData)
         local curPlayerName = listingData.Name;
 
+        if binds.ActivePlayerListing == nil then
+            return;
+        end
+
         local listing = binds.ActivePlayerListing[curPlayerName];
         if listing == nil then
             listing = playerListingTemplate:Clone();
@@ -1074,7 +1078,7 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
         end
         serverTab.Visible = showServerTab;
 
-        for name, listing in pairs(binds.ActivePlayerListing) do
+        for name, listing in pairs(binds.ActivePlayerListing or {}) do
             if updated[name] == nil then
                 binds.ActivePlayerListing[name] = nil;
                 game.Debris:AddItem(listing, 0);
@@ -1109,7 +1113,7 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 
     searchBar:GetPropertyChangedSignal("Text"):Connect(function()
         local filter = searchBar.Text:lower();
-        for name, listing in pairs(binds.ActivePlayerListing) do
+        for name, listing in pairs(binds.ActivePlayerListing or {}) do
             listing.Visible = filter == "" or name:lower():match(filter) ~= nil;
         end
     end)

@@ -39,10 +39,13 @@ function Component:Setup()
         
         safehomeData:RefreshStats();
         
-        Debugger:Log("load npcData", npcData);
+        Debugger:Log(`load {player.Name} npcData`, npcData);
 
-        repeat task.wait(1) until shared.WorldCore.SafehomeClass ~= nil;
-        local safehomeClass = shared.WorldCore.SafehomeClass;
+        local safehomeClass = shared.WorldCore:GetSafehomeClass(player);
+        while safehomeClass == nil do
+            task.wait(1);
+            safehomeClass = shared.WorldCore:GetSafehomeClass(player);
+        end
         
         if npcData.Active then
             local npcSpotAtt = safehomeClass:GetNpcSpot(npcName);

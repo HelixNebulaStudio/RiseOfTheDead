@@ -176,7 +176,7 @@ function cutscenePackage.run(CutsceneSequence)
 					if checkpoint3 then return end;
 					checkpoint3 = true;
 
-					local safehomeClass = shared.WorldCore.SafehomeClass;
+					local safehomeClass = shared.WorldCore:GetSafehomeClass(player);
 
 					task.spawn(function()
 						while mission.ProgressionPoint <= 4 do

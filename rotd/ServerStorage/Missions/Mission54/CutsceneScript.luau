@@ -25,7 +25,7 @@ end
 
 --== Script;
 return function(CutsceneSequence)
-	if not modBranchConfigurations.IsWorld("Safehome") or workspace:GetAttribute("FactionHeadquarters") ~= nil then
+	if shared.WorldName ~= "Safehome" or workspace:GetAttribute("FactionHeadquarters") ~= nil then
 		Debugger:Warn("Invalid place for cutscene ("..script.Name..")");
 
 		CutsceneSequence:Initialize(function()
@@ -49,16 +49,14 @@ return function(CutsceneSequence)
 		local mission = modMission:GetMission(player, MISSION_ID);
 		if mission == nil then return end;
 		
-		while shared.WorldCore.SafehomeClass == nil do
+		local safehomeClass = shared.WorldCore:GetSafehomeClass(player);
+		while safehomeClass == nil do
 			task.wait(1);
 			Debugger:Log("Waiting for safehome class.");
+			safehomeClass = shared.WorldCore:GetSafehomeClass(player);
 		end
 
-		local safehomeClass = shared.WorldCore.SafehomeClass;
-		while safehomeClass.Owner ~= modServerManager.PrivateWorldCreator do
-			task.wait(1);
-			Debugger:Log("Waiting for private world creator.");
-		end
+		local playerClass = shared.modPlayers.get(player);
 
 		modConfigurations.Set("InfTargeting", true);
 
@@ -73,6 +71,7 @@ return function(CutsceneSequence)
 				Properties = {
 					InSafehome = true;
 				};
+				ReplicateOut = true;
 				AddComponents = {
 					"SafehomeSurvivor";
 				};
@@ -90,16 +89,17 @@ return function(CutsceneSequence)
 			elseif mission.Type == 1 then -- OnActive
 				
 				if mission.ProgressionPoint == 2 then
-					masonNpcClass:SetCFrame(CFrame.new(112.371384, 2.57112098, -88.6676178, 0, 0, 0.999999285, 0, 1, 0, -1, 0, 0));
-
+					masonNpcClass:SetCFrame();
+					
 				elseif mission.ProgressionPoint == 3 then
-					masonNpcClass:SetCFrame(CFrame.new(112.371384, 2.57112098, -88.6676178, 0, 0, 0.999999285, 0, 1, 0, -1, 0, 0));
-					masonNpcClass.Move:MoveTo(Vector3.new(83.326, 2.571, -79.19));
+					local defaultFrontDoubleDoors = safehomeClass.EnvironmentFolder.Game:WaitForChild("FrontDoubleDoors");
+					masonNpcClass:SetCFrame();
+					masonNpcClass.Move:MoveTo(defaultFrontDoubleDoors:GetPivot().Position);
 					masonNpcClass.Move.OnMoveToEnded:Wait(20);
 					
 					task.wait(0.5);
 
-					local doorConfig = workspace.Environment.Game:WaitForChild("FrontDoubleDoors"):WaitForChild("Door");
+					local doorConfig = defaultFrontDoubleDoors:WaitForChild("Door");
 					local frontDoors = modDoors.getOrNew(doorConfig);
 					frontDoors:Toggle(true);
 					masonNpcClass.PlayAnimation("OpenDoor");
@@ -118,7 +118,7 @@ return function(CutsceneSequence)
 					masonNpcClass.Chat(player, "We better be ready to defend. Go inside and look for ammo.");
 
 					task.wait(3);
-					masonNpcClass.Move:MoveTo(Vector3.new(61.968, 2.59, -79.037));
+					masonNpcClass.Move:MoveTo(playerClass:GetCFrame().Position);
 					masonNpcClass.Move.OnMoveToEnded:Wait(20);
 					
 					task.wait(0.3);
@@ -155,14 +155,15 @@ return function(CutsceneSequence)
 
 					task.wait(5);
 
-					local playerClass: PlayerClass = shared.modPlayers.get(player);
-
 					local allSpawned = false;
 					local function spawnEnemy(enemyName, spawnPoint)
 						local zombieNpcClass: NpcClass = modNpcs.spawn2{
 							Name = enemyName;
 							CFrame = spawnPoint;
-
+							Properties = {
+								HordeAggression = true;
+								TargetableDistance = 4096;
+							};
 							BindSetup = function(npcClass: NpcClass)
 								table.insert(enemySpawns, npcClass);
 
@@ -187,9 +188,6 @@ return function(CutsceneSequence)
 							end
 						};
 
-						zombieNpcClass.Properties.HordeAggression = true;
-						zombieNpcClass.Properties.TargetableDistance = 4096;
-
 						local targetHandlerComp = zombieNpcClass:GetComponent("TargetHandler");
 						targetHandlerComp:AddTarget(playerClass.Character);
 
@@ -204,7 +202,7 @@ return function(CutsceneSequence)
 							end
 						);
 
-						while #enemySpawns > 60 do
+						while #enemySpawns > 20 do
 							task.wait(0.1);
 						end
 
@@ -221,7 +219,11 @@ return function(CutsceneSequence)
 					masonNpcClass.Move:Stop();
 
 					task.wait(0.5);
-					masonNpcClass:SetCFrame(CFrame.new(55.8925056, 2.71029401, -52.6312675, 0, 0, 0.999999821, 0, 1, 0, -1, 0, 0));
+					
+					masonNpcClass.Move:MoveTo(masonSpawnAtt.WorldPosition);
+					masonNpcClass.Move.OnMoveToEnded:Once(function()
+						masonNpcClass.Move:Face(masonNpcClass.RootPart.Position + masonSpawnAtt.WorldCFrame.LookVector);
+					end)
 
 				end
 				

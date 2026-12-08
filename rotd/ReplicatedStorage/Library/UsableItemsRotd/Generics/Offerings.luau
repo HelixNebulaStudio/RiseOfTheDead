@@ -330,12 +330,6 @@ if RunService:IsServer() then
 			return rPacket; 
 		end
 
-		task.spawn(function()
-			modMarketSystem:GetCalibrateOfferingPrice(itemId, {
-				Rarity = offerRewardInfo.WinChance;
-				Purchased = true;
-			});
-		end)
 
 		storage:Remove(siid);
 		inventory:Add(itemId, {Quantity=quantity; Values=values;}, function(eventStatus, newStorageItem)
@@ -354,6 +348,13 @@ if RunService:IsServer() then
 		end);
 
 		if price > 0 then
+			task.spawn(function()
+				modMarketSystem:GetCalibrateOfferingPrice(itemId, {
+					Rarity = offerRewardInfo.WinChance;
+					BuyerId = player.UserId;
+				});
+			end)
+
 			traderProfile:AddGold(-price);
 			profile:AddPlayPoints(price/50, "Sink:Gold");
 		end

@@ -48,7 +48,10 @@ local WORLDS = {
         };
         
         WorldType = WORLD_TYPES.General;
-        PrivateWorld = true;
+        CanTravelTo = true;
+        PublicWorld = true;
+        CanCreatePrivateServers = false;
+        MaxPlayers = 12;
     };
     SectorE = {
         DisplayName = "Sector E";

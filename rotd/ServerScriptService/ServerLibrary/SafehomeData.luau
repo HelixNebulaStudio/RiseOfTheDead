@@ -33,11 +33,6 @@ local randomColors = {
 	Color3.fromRGB(255, 0, 255)
 };
 
-local lightSources = {};
-local soundSources = {};
-
-local partyLightsDebounce = false;
-local isSoundPlaying = false;
 
 --== Script;
 function SafehomeData.onRequire()
@@ -53,8 +48,6 @@ function SafehomeData.onRequire()
 
 		local safehomeData = profile.Safehome;
 		local safehomeClass = safehomeData.SafehomeClass;
-
-		local worldSafehomeClass = shared.WorldCore.SafehomeClass;
 
 		if actionId == "fetch" then
 			if safehomeData then
@@ -141,7 +134,10 @@ function SafehomeData.onRequire()
 			end
 				
 			if modBranchConfigurations.IsWorld("Safehome") then
-				safehomeClass:ChangeMap(safehomeId);
+				local targetSafehomeClass = factionGroup and shared.WorldCore:GetFactionSafehomeClass() or safehomeClass;
+				if targetSafehomeClass then
+					targetSafehomeClass:ChangeMap(safehomeId);
+				end
 			end
 			
 			return {ReplyCode=1; Data=safehomeData;};
@@ -173,7 +169,7 @@ function SafehomeData.onRequire()
 			local returnColor = Color3.fromHex(groupData.Color);
 			
 			if modBranchConfigurations.IsWorld("Safehome") and safehomeClass then
-				local safehomeCustomizableFolder = workspace.Environment:FindFirstChild("Customizable");
+				local safehomeCustomizableFolder = safehomeClass.CustomizableFolder;
 				local groupFolder = safehomeCustomizableFolder and safehomeCustomizableFolder:FindFirstChild(groupId);
 				
 				if groupFolder then
@@ -256,31 +252,33 @@ function SafehomeData.onRequire()
 				soundId = `rbxassetid://{soundId}`;
 			end
 			
-			local globalAudioPlayer: AudioPlayer = workspace:FindFirstChild("GlobalSoundSystem");
-			local audioReverb = globalAudioPlayer and globalAudioPlayer:FindFirstChild("AudioReverb");
-			if globalAudioPlayer == nil then
-				globalAudioPlayer = Instance.new("AudioPlayer");
+			if safehomeClass == nil then return end;
+			local soundSystemName = `SafehomeSoundSystem_{safehomeClass.Owner.UserId}`;
+			local safehomeAudioPlayer: AudioPlayer = workspace:FindFirstChild(soundSystemName);
+			local audioReverb = safehomeAudioPlayer and safehomeAudioPlayer:FindFirstChild("AudioReverb");
+			if safehomeAudioPlayer == nil then
+				safehomeAudioPlayer = Instance.new("AudioPlayer");
 				audioReverb = Instance.new("AudioReverb");
-				audioReverb.Parent = globalAudioPlayer;
+				audioReverb.Parent = safehomeAudioPlayer;
 				
 				local wire = Instance.new("Wire");
-				wire.Parent = globalAudioPlayer;
-				wire.SourceInstance = globalAudioPlayer;
+				wire.Parent = safehomeAudioPlayer;
+				wire.SourceInstance = safehomeAudioPlayer;
 				wire.TargetInstance = audioReverb;
 			end
-			globalAudioPlayer.Name = "GlobalSoundSystem";
-			globalAudioPlayer.Looping = true;
-			globalAudioPlayer.Parent = workspace;
+			safehomeAudioPlayer.Name = soundSystemName;
+			safehomeAudioPlayer.Looping = true;
+			safehomeAudioPlayer.Parent = workspace;
 			
-			if globalAudioPlayer.IsPlaying then
-				globalAudioPlayer:Stop();
+			if safehomeAudioPlayer.IsPlaying then
+				safehomeAudioPlayer:Stop();
 				return;
 			end
 			
 			local audioEmitters: {AudioEmitter} = {};
 
 			if packet.RadioPlay ~= true then
-				local mapAudioEmitters = workspace.Environment:FindFirstChild("AudioEmitters");
+				local mapAudioEmitters = safehomeClass.EnvironmentFolder and safehomeClass.EnvironmentFolder:FindFirstChild("AudioEmitters");
 				if mapAudioEmitters then
 					for _, obj in ipairs(mapAudioEmitters:GetDescendants()) do
 						if obj:IsA("BasePart") then
@@ -317,44 +315,48 @@ function SafehomeData.onRequire()
 				wire.TargetInstance = audioEmitter;
 			end
 
-			globalAudioPlayer.Asset = soundId;
-			globalAudioPlayer:Play();
+			safehomeAudioPlayer.Asset = soundId;
+			safehomeAudioPlayer:Play();
 
 		elseif actionId == "togglePartyLights" and safehomeData.ActiveId ~= "default" then
+			if safehomeClass == nil then return end;
 			local interactConfig = packet.InteractConfig;
 			if interactConfig == nil then return end;
+
+			local lightSources = safehomeClass.LightSources;
 			
 			if #lightSources <= 0 then
-				local lightsGroup = workspace.Environment:FindFirstChild("Game") 
-								and workspace.Environment.Game:FindFirstChild("TogglableLights") or nil;
-				local safehouseLights = lightsGroup:GetDescendants();
-				
-				for a=1, #safehouseLights do
-					if safehouseLights[a].Name == "_lightSource" then
-						local lightTable = {Source=safehouseLights[a]; OriginalColor=safehouseLights[a].Color; LightObjects={}};
-						local lights = safehouseLights[a]:GetDescendants();
-						for b=1, #lights do
-							if lights[b]:IsA("Light") then
-								table.insert(lightTable.LightObjects, {Light=lights[b]; OriginalColor=lights[b].Color});
+				local environmentFolder = safehomeClass.EnvironmentFolder;
+				local lightsGroup = environmentFolder and environmentFolder:FindFirstChild("Game")
+								and environmentFolder.Game:FindFirstChild("TogglableLights") or nil;
+				if lightsGroup then
+					local safehouseLights = lightsGroup:GetDescendants();
+					
+					for a=1, #safehouseLights do
+						if safehouseLights[a].Name == "_lightSource" then
+							local lightTable = {Source=safehouseLights[a]; OriginalColor=safehouseLights[a].Color; LightObjects={}};
+							local lights = safehouseLights[a]:GetDescendants();
+							for b=1, #lights do
+								if lights[b]:IsA("Light") then
+									table.insert(lightTable.LightObjects, {Light=lights[b]; OriginalColor=lights[b].Color});
+								end
 							end
+							table.insert(lightSources, lightTable);
 						end
-						table.insert(lightSources, lightTable);
 					end
 				end
 			end
 			
-			local partyLightsActive = workspace:GetAttribute("PartyLights");
-			
-			if partyLightsActive then
-				workspace:SetAttribute("PartyLights", false);
+			if safehomeClass.PartyLightsActive then
+				safehomeClass.PartyLightsActive = false;
 				
 			else
-				if partyLightsDebounce then return end;
-				partyLightsDebounce = true;
-				workspace:SetAttribute("PartyLights", true);
+				if safehomeClass.PartyLightsDebounce then return end;
+				safehomeClass.PartyLightsDebounce = true;
+				safehomeClass.PartyLightsActive = true;
 				
 				task.spawn(function()
-					while workspace:GetAttribute("PartyLights") do
+					while safehomeClass.PartyLightsActive do
 						for a=1, #lightSources do
 							local newColor = randomColors[math.random(1, #randomColors)];
 							local tween = TweenService:Create(lightSources[a].Source, TweenInfo.new(math.random(50, 99)/100), {Color=newColor});
@@ -375,7 +377,7 @@ function SafehomeData.onRequire()
 						end
 						tween:Play();
 					end
-					partyLightsDebounce = false;
+					safehomeClass.PartyLightsDebounce = false;
 				end)
 			end
 			

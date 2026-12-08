@@ -18,7 +18,6 @@ Dialogues.DialogueStrings = {};
 if RunService:IsServer() then
 	-- MARK: DialogueHandler
 	Dialogues.DialogueHandler = function(player, dialog, data)
-		local safehomeClass = shared.WorldCore.SafehomeClass;
 		local npcName = dialog.Name;
 		
 		--==

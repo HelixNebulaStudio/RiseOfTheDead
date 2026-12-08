@@ -277,10 +277,13 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 
 			localStorageInterface:Update();
 			otherStorageInterface:Update();
-			modStorageInterface.SetQuickTarget();
+			modStorageInterface.SetQuickTarget(localStorageInterface);
 
 		else
 			window:Freeze(false);
+
+			modStorageInterface.SetQuickTarget();
+			
 			if not binds.ClosingOnDeath then
 				remoteTradeRequest:FireServer("cancel");
 			end
@@ -296,7 +299,6 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
                 storageInterface:Update();
 			end
 
-			modStorageInterface.SetQuickTarget();
 			
 		end
 	end)
@@ -539,8 +541,6 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 			color[4] = ColorSequenceKeypoint.new(1, colorC);
 		end
 		confirmGradient.Color = ColorSequence.new(color);
-		
-		modStorageInterface.SetQuickTarget(localStorageInterface);
 
 		otherStorageInterface.StorageId = otherData.Name.."Trade";
 		otherStorageInterface.ViewOnly = true;

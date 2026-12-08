@@ -1,0 +1,128 @@
+local Debugger = require(game.ReplicatedStorage.Library.Debugger).new(script);
+--==
+local RunService = game:GetService("RunService");
+
+local modRemotesManager = shared.require(game.ReplicatedStorage.Library.RemotesManager);
+
+local modFactions;
+
+if RunService:IsClient() then
+    localPlayer = game.Players.LocalPlayer;
+
+elseif RunService:IsServer() then
+    modFactions = shared.require(game.ServerScriptService.ServerLibrary.Factions);
+
+end
+
+local WorldCore = shared.require(game.ReplicatedStorage.Library.WorldCoreClassRotd).new(script);
+
+function WorldCore.onRequire()
+    if RunService:IsServer() then
+        local modDeadZone = shared.require(script.DeadZone, WorldCore);
+        local remoteSafehomeRequest = modRemotesManager:Get("SafehomeRequest");
+
+        WorldCore:initDeadzoneChunks();
+
+        shared.modEngineCore:ConnectOnPlayerAdded(script, function(player: Player)
+            local joinData = player:GetJoinData();
+            local teleportData = joinData.TeleportData;
+
+            local headquarterData = teleportData and teleportData.FactionHeadquarter or nil;
+
+            if headquarterData == nil and workspace:GetAttribute("TestFactionHq") == true and RunService:IsStudio() then
+                local factionUser = modFactions.GetUser(player.UserId);
+                headquarterData = {
+                    FactionTag = factionUser and factionUser.IsInFaction and factionUser.Tag or "nofactiontag_headquarterData";
+                    FactionOwnerId = "16170943";
+                    SafehomeId = "default";
+                };
+            end
+
+            if headquarterData then
+                shared.require(script.FactionSafehome, WorldCore);
+
+                WorldCore:loadFactionSafehome(headquarterData);
+                return;
+            end
+
+            shared.require(script.PlayerSafehome, WorldCore);
+
+            local chunkVec = WorldCore:AllocateChunk();
+            WorldCore:loadSafehome(player, chunkVec);
+
+            local profile: ProfileRotd = shared.modProfile:WaitForProfile(player) :: ProfileRotd;
+            if profile == nil then return end;
+
+            local gameSave: GameSaveRotd = profile:GetActiveSave() :: GameSaveRotd;
+            if gameSave == nil then return end;
+
+            local safehomeData = profile.Safehome;
+            safehomeData:Init();
+
+            if gameSave.Storages and gameSave.Storages.Freezer == nil then
+                gameSave.Storages.Freezer = shared.modStorage.new("Freezer", "Freezer", player);
+            end
+
+            if gameSave.Storages.Freezer then
+                local freezerStorage = gameSave.Storages.Freezer;
+                freezerStorage.OnChanged:Connect(safehomeData.UpdateFoodSupply);
+                task.delay(5, function()
+                    safehomeData.UpdateFoodSupply();
+                end)
+
+                pcall(function() remoteSafehomeRequest:InvokeClient(player, safehomeData); end)
+            end
+
+        end, 999);
+
+        workspace:WaitForChild("SpawnLocation").Transparency = 1;
+
+    elseif RunService:IsClient() then
+
+        local friendIds = {};
+        local friendsLoaded = false;
+
+        local function refreshFriends()
+            local friends = {};
+            local success, err = pcall(function()
+                friends = localPlayer.UserId > 0 and localPlayer:GetFriendsOnlineAsync() or {};
+            end)
+            if not success then Debugger:Warn("Failed to get friends online", err); end;
+
+            friendIds = {};
+            for _, friend in friends do
+                friendIds[friend.VisitorId] = true;
+            end
+            friendsLoaded = true;
+        end
+
+        local function removeNonFriend(player: Player)
+            if localPlayer == nil or player == localPlayer then return end;
+            if friendIds[player.UserId] then
+                Debugger:StudioLog(`Skipped destroy local friend {player}`);
+                return;
+            end;
+
+            Debugger:StudioLog(`Destroyed local player {player}`);
+            player:Destroy();
+        end
+
+        task.spawn(function()
+            refreshFriends();
+            for _, player in game.Players:GetPlayers() do
+                removeNonFriend(player);
+            end
+        end)
+
+        shared.modEngineCore:ConnectOnPlayerAdded(script, function(player: Player)
+            if not friendsLoaded then
+                refreshFriends();
+            end
+            removeNonFriend(player);
+        end)
+
+    end
+end
+
+
+return WorldCore;

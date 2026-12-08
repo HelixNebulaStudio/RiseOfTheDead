@@ -41,10 +41,10 @@ return function(CutsceneSequence)
 		local safehomeData = profile.Safehome;
 		Debugger:WarnClient(player, `AnotherSurvivor>>  Loading Cutscene..`);
 
-		local safehomeClass = shared.WorldCore.SafehomeClass;
+		local safehomeClass = shared.WorldCore:GetSafehomeClass(player);
 		local lc = 0;
 		while safehomeClass == nil and game.Players:IsAncestorOf(player) do
-			safehomeClass = shared.WorldCore.SafehomeClass;
+			safehomeClass = shared.WorldCore:GetSafehomeClass(player);
 			task.wait(1);
 			lc += 1;
 			if lc > 30 then

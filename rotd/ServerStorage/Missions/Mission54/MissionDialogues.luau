@@ -71,14 +71,10 @@ if RunService:IsServer() then
 		--==
 		
 		if modBranchConfigurations.IsWorld("Safehome") then
-			local ownerPlayer = modServerManager.PrivateWorldCreator;
-			local isOwner = ownerPlayer == player;
-
-			if not isOwner then
-				dialog:SetInitiate("Did "..ownerPlayer.Name.." rescue you from somewhere?");
+			local safehomeClass = shared.WorldCore:GetSafehomeClass(player);
+			if safehomeClass == nil then
 				return;
 			end
-			
 		end
 		
 		if mission.Type == 2 then -- Available;
@@ -88,7 +84,7 @@ if RunService:IsServer() then
 			end)
 			
 		elseif mission.Type == 1 then -- Active
-			if not modBranchConfigurations.IsWorld("Safehome") then
+			if shared.WorldName ~= "Safehome" then
 				dialog:SetInitiate("Let's go?");
 				dialog:AddChoice("hsh_letsgo", function(dialog)
 					modMission:Progress(player, MISSION_ID, function(mission)
@@ -97,7 +93,7 @@ if RunService:IsServer() then
 					modServerManager:Travel(player, "Safehome");
 				end)
 
-			elseif modBranchConfigurations.IsWorld("Safehome") then
+			elseif shared.WorldName == "Safehome" then
 				if mission.ProgressionPoint == 2 then
 					dialog:SetInitiate("Here we are, hope we will find something good here..");
 					dialog:AddChoice("hsh_quiet", function(dialog)

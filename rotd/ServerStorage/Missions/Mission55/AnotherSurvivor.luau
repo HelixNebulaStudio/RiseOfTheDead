@@ -38,7 +38,7 @@ return function(player, dialog, data, mission)
 
 					task.spawn(function()
 						local npcClass: NpcClass = dialog:GetNpcClass();
-						local worldSafehomeClass = shared.WorldCore.SafehomeClass;
+						local worldSafehomeClass = shared.WorldCore:GetSafehomeClass(player);
 						
 						local standSpotAtt = worldSafehomeClass:GetNpcSpot(npcClass.Name);
 						

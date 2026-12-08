@@ -46,8 +46,21 @@ shared.coreBind(modPlayers.Player, "_new", function(playerClass: PlayerClass)
 end)
 
 shared.coreBind(modPlayers.Player, "_character_added", function(playerClass: PlayerClass, character: Model)
+	local healthComp: HealthComp = playerClass.HealthComp;
 	local wieldComp: WieldComp = playerClass.WieldComp;
-	if RunService:IsServer() then return end;
+
+	if RunService:IsServer() then 
+		local profile: ProfileRotd = shared.modProfile:Get(playerClass:GetInstance()) :: ProfileRotd;
+        local gameSave: GameSaveRotd = profile:GetActiveSave() :: GameSaveRotd;
+		
+		local loadHealth = profile.Cache.LoadHealth;
+		if loadHealth then
+			healthComp:SetHealth(loadHealth);
+			profile.Cache.LoadHealth = nil;
+		end
+
+		return
+	end;
 
 	task.spawn(function()
 		local modMeleeToolHandler = shared.require(game.ReplicatedStorage.Library.ToolHandler.MeleeTool);

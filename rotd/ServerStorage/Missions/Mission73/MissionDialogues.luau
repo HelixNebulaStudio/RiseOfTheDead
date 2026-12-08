@@ -55,7 +55,7 @@ if RunService:IsServer() then
 			local profile = shared.modProfile:Get(player);
 			local factionTag = tostring(profile.Faction.Tag);
 			
-			local safehomeClass = shared.WorldCore.SafehomeClass;
+			local safehomeClass = shared.WorldCore:GetFactionSafehomeClass() or shared.WorldCore:GetSafehomeClass(player);
 			if safehomeClass == nil then
 				Debugger:Warn("Missing safehomeClass");
 				return;

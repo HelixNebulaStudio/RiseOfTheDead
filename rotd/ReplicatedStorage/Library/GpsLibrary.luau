@@ -184,13 +184,20 @@ function library.onRequire()
                 
                 shared.Notify(player, "Traveling to "..gpsLib.Name..".", "Reward");
 
-                if modBranchConfigurations.WorldName == gpsLib.WorldName then
+                if shared.WorldName == gpsLib.WorldName then
                     task.delay(0.5, function()
-                        if gpsLib.Position then
+                        if gpsLib.WorldName == "Safehome" then
+                            local safehomeClass = shared.WorldCore:GetSafehomeClass(player) or shared.WorldCore:GetFactionSafehomeClass();
+                            local spawnCf = safehomeClass and safehomeClass:GetSpawnCFrame();
+                            if spawnCf then
+                                playerClass:SetCFrame(spawnCf);
+                            end
+                        elseif gpsLib.Position then
                             local newSpawnCFrame = CFrame.new(gpsLib.Position);
                             playerClass:SetCFrame(newSpawnCFrame);
                         end
                     end)
+					
                     return 2;
                 else
                     task.spawn(function()

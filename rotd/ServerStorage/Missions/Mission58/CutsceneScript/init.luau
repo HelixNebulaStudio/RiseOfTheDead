@@ -1534,9 +1534,9 @@ return function(CutsceneSequence)
 			local mission = modMission:GetMission(player, MISSION_ID);
 			if mission == nil then return end;
 
-			local safehomeClass = shared.WorldCore.SafehomeClass;
+			local safehomeClass = shared.WorldCore:GetSafehomeClass(player);
 			repeat
-				safehomeClass = shared.WorldCore.SafehomeClass;
+				safehomeClass = shared.WorldCore:GetSafehomeClass(player);
 				Debugger:Log("Waiting for (safehomeClass).")
 				task.wait(0.1);
 			until safehomeClass ~= nil;
@@ -1572,8 +1572,7 @@ return function(CutsceneSequence)
 					
 					local spawnAtt = safehomeClass:GetNpcSpot("Patrick");
 					patrickNpcClass.Move:MoveTo(spawnAtt.WorldPosition);
-					task.spawn(function()
-						task.wait(0.1);
+					patrickNpcClass.Move.OnMoveToEnded:Once(function()
 						patrickNpcClass.Move:Face(patrickNpcClass.RootPart.Position + spawnAtt.WorldCFrame.LookVector);
 					end)
 				end

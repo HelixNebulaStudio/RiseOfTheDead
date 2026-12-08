@@ -1,13 +1,16 @@
 local Debugger = require(game.ReplicatedStorage.Library.Debugger).new(script);
 --==
 local RunService = game:GetService("RunService");
+local GroupService = game:GetService("GroupService");
+local CollectionService = game:GetService("CollectionService");
 
 local RotdCore = {};
+local random = Random.new();
 --==
 local modGlobalVars = shared.require(game.ReplicatedStorage.GlobalVariables);
 modGlobalVars.DevVersion="3.1.x";
 modGlobalVars.GameVersion = "3.1";
-modGlobalVars.GameBuild = "6";
+modGlobalVars.GameBuild = "7";
 modGlobalVars.ModeVerLabel = `$Fps fps\t$UpTime\tRotd $GameVersion $BranchName $IsMobile`;
 
 --==
@@ -45,6 +48,9 @@ local modGpsLibrary = shared.require(game.ReplicatedStorage.Library.GpsLibrary);
 local modFactionsLibrary = shared.require(game.ReplicatedStorage.Library.FactionsLibraryRotd);
 local modNpcProfileLibrary = shared.require(game.ReplicatedStorage.Library.NpcProfileLibraryRotd);
 local modFarmingSystem = shared.require(game.ReplicatedStorage.Library.FarmingSystem);
+local modConfigurations = shared.require(game.ReplicatedStorage.Library.Configurations);
+local modItemSkinWear = shared.require(game.ReplicatedStorage.Library.ItemSkinWear);
+local modReplicationManager = shared.require(game.ReplicatedStorage.Library.ReplicationManager);
 
 if RunService:IsServer() then
     local modProfile = shared.require(game.ServerScriptService.ServerLibrary.ProfileRotd);
@@ -55,6 +61,14 @@ if RunService:IsServer() then
     local modGameModeManager = shared.require(game.ServerScriptService.ServerLibrary.GameModeManager);
     local modAnalyticsService = shared.require(game.ServerScriptService.ServerLibrary.AnalyticsService);
     local modMatchMakingService = shared.require(game.ServerScriptService.ServerLibrary.MatchMakingServiceRotd);
+
+            
+    local modItemDrops = shared.require(game.ServerScriptService.ServerLibrary.ItemDrops);
+    
+    modMission = shared.require(game.ServerScriptService.ServerLibrary.Mission);
+    modEvents = shared.require(game.ServerScriptService.ServerLibrary.Events);
+    modLeaderboardService = shared.require(game.ReplicatedStorage.Library.LeaderboardService);
+    modLiveLoggingService = shared.require(game.ServerScriptService.ServerLibrary.LiveLoggingServiceRotd);
 
     
     modAnalyticsService:InitCurrencies{
@@ -105,27 +119,428 @@ if RunService:IsServer() then
 
 end
 
-function RotdCore.OnPlayerAdded(player)
+function RotdCore.OnPlayerAdded(player: Player)
     if RunService:IsServer() then
+        local modStorage = shared.modStorage;
+        local playerClass: PlayerClass = modPlayers.get(player);
+
+        local profile = shared.modProfile.new(player);
+        local gameSave: GameSaveRotd = profile:GetActiveSave();
+        
+        local inventory = gameSave.Inventory;
+        inventory.OnItemAdded:Connect(function(storageItem, quantity)
+            if storageItem == nil then return end;
+            modItemSkinWear.Generate(player, storageItem);
+            
+            local existCount = 0;
+            for storgeId, storage in pairs(modStorage.getPrivateStorages(player)) do
+                local storageItem = storage:Find(storageItem.ID);
+                
+                if storageItem == nil then continue end;
+                existCount = existCount+1;
+                if existCount > 1 then
+                    break;
+                end
+            end
+            
+            if existCount > 1 then
+                local lastOp = "";
+                if inventory.LastRemote then
+                    lastOp = table.concat(inventory.LastRemote, ", ");
+                end
+                modLiveLoggingService.post(
+                    "ViolationLogs", 
+                    `{player.Name} Dup: {storageItem.ItemId} Count: {existCount} Remote: {lastOp}`
+                );
+            end
+        end)
+        
+        local healthComp = playerClass.HealthComp;
+        
+        healthComp.OnHealthChanged:Connect(function(curHealth, prevHealth, reason)
+            if not game.Players:IsAncestorOf(player) then return end;
+
+            gameSave.LastHealth = math.ceil(curHealth);
+        end)
+        playerClass.OnIsDeadChanged:Connect(function(isDead)
+            if isDead then return end;
+            if not game.Players:IsAncestorOf(player) then return end;
+
+            gameSave.LastHealth = healthComp.MaxHealth*0.1;
+            if gameSave.AddStat then gameSave:AddStat("Death", 1); end;
+        end)
+
+
+        --== Auto-savecycle;
+        task.spawn(function()
+            repeat
+                if profile and (os.time() - profile.LastOnline) > 300 then
+                    profile.LastOnline = os.time();
+                    profile:Save(); -- Auto save
+                end
+                if profile then profile:SyncMastery(); end
+                
+                task.wait(60);
+                if not game.Players:IsAncestorOf(player) then
+                    break;
+                end
+            until shared.modProfile:Find(player.Name) == nil;
+            
+            inventory.OnItemAdded:Destroy();
+        end)
+
+        local joinData = player:GetJoinData();
+        local teleportData = joinData.TeleportData;
+        if teleportData and teleportData.PreviousWorldName then
+            profile.PreviousWorldName = teleportData.PreviousWorldName;
+        end
+        profile:InitMessaging();
+
+        if gameSave then
+            gameSave.Missions:InitObjectivesTracker(); -- Activate objectives tracker;
+            if shared.WorldName == "TheWarehouse" then
+                local MISSION_WHERE_AM_I_ID = 2;
+                local whereAmIMission = gameSave.Missions:Get(MISSION_WHERE_AM_I_ID);
+                if whereAmIMission == nil then 
+                    modMission:StartMission(player, MISSION_WHERE_AM_I_ID);
+                end
+            end
+            gameSave:CalculateLevel();
+        end
+        
+        
+        task.spawn(function()
+            local groupData = GroupService:GetRolesInGroupAsync(player.UserId, 4573862);
+            Debugger:Warn(`Fetched GroupData`, groupData);
+            
+            if groupData then
+                if groupData.IsMember then
+                    if gameSave then
+                        gameSave:AwardAchievement("gromem");
+                    end
+                end
+
+                local rolesList = groupData.Roles;
+                local highestRank = 0;
+                local highestRole = nil;
+                for a=1, #rolesList do
+                    local roleInfo = rolesList[a];
+
+                    if roleInfo.Rank > highestRank then
+                        highestRole = roleInfo;
+                        highestRank = roleInfo.Rank;
+                    end
+                end
+
+                if highestRole then
+                    profile.GroupRank = highestRole.Rank;
+                end
+            end;
+
+            if modBranchConfigurations.WorldType == modBranchConfigurations.WorldTypes.Dev
+            and profile.GroupRank < 200 
+            and player.UserId > 0 then
+                player:Kick();
+
+                modLiveLoggingService.post(
+                    "ViolationLogs", 
+                    `{player.Name} Attempt to join dev world: {shared.WorldName}`
+                );
+            end
+            
+            if shared.WorldName == "Main Menu" then return end;
+        end)
+        
+        
+        if #game.Players:GetPlayers() > 1 and shared.WorldName ~= "Safehome" then
+            local joinData = player:GetJoinData();
+            if joinData.SourcePlaceId and modBranchConfigurations.GetWorldDisplayName(joinData.SourcePlaceId) ~= "Main Menu" then
+                local worldId = modBranchConfigurations.GetWorldName(joinData.SourcePlaceId);
+                local worldName = worldId and modBranchConfigurations.GetWorldDisplayName(worldId) or worldId;
+                shared.Notify(game.Players:GetPlayers(), player.Name.." has arrived from "..(worldName or "unknown")..".", "Inform");
+                Debugger:Log(player.Name," has arrived from",worldName,".");
+            else
+                shared.Notify(game.Players:GetPlayers(), player.Name.." has entered the game.", "Inform");
+                Debugger:Log(player.Name.." has entered the game.");
+            end
+        end
+        
+        local arTick = tick();
+        while game.Players:GetAttribute("AutoRespawn") ~= true do
+            task.wait();
+            if not game.Players:IsAncestorOf(player) then
+                break;
+            else
+                if (tick()-arTick) >= 60 then
+                    Debugger:StudioWarn("Init spawn waiting for AutoRespawn attribute (",player,").");
+                    arTick = tick();
+                end
+            end
+        end
+        
+        if game.Players:IsAncestorOf(player) then
+            if (RotdCore :: any).CancelHMSpawn(player) then return; end
+            if game.Players:GetAttribute("AutoRespawn") == true then
+                playerClass:Spawn();
+            end
+        end
+
     elseif RunService:IsClient() then
     end
 end
 
 function RotdCore.OnCharacterAdded(player, character)
     if RunService:IsServer() then
+        local modProfile = shared.modProfile;
+        local templateOverHeadNameDisplay = game.ReplicatedStorage.Prefabs.Hud:WaitForChild("NameDisplay");
+
+        local playerClass: PlayerClass = modPlayers.get(player);
+        local healthComp: HealthComp = playerClass.HealthComp;
+
+        local profile = modProfile:Get(player);
+        local gameSave = profile:GetActiveSave();
+        local traderProfile = profile.Trader;
+
+        profile:RefreshSettings();
+        profile:UpdateTrustLevel();
+        traderProfile:SyncGold();
+
+        local humanoid = character:WaitForChild("Humanoid");
+        humanoid.NameDisplayDistance = 0;
+
+        local rootPart = character:WaitForChild("HumanoidRootPart");
+        local spawnPos = rootPart.Position;
+
+        local ff = Instance.new("ForceField");
+        ff.Name = "SpawnProtection";
+        ff.Visible = false;
+        ff.Parent = character;
+
+        if RunService:IsStudio() then
+            ff:Destroy();
+        else
+            game.Debris:AddItem(ff, modConfigurations.SpawnProtectionTimer or 10);
+        end
+
+        if gameSave then
+            gameSave.LastHealth = math.max(10, gameSave.LastHealth or 10);
+            local lastSavedHealth = gameSave.LastHealth;
+            profile.Cache.LoadHealth = lastSavedHealth;
+
+            local spawnId = gameSave.Spawn;
+
+            if modMission:IsComplete(player, 1) then
+                gameSave:AwardAchievement("whami", false);
+            end
+            if not modMission:IsComplete(player, 7) and modBranchConfigurations.WorldName == "TheWarehouse" then
+                gameSave.Spawn = nil;
+                spawnId = nil;
+            end
+            Debugger:Log("Spawning player (",player.Name,") on spawn id (",spawnId,").");
+
+            local setSpawnCFrame = nil;
+            if spawnId and workspace:FindFirstChild(spawnId) then
+                local spawnPart = workspace[spawnId];
+
+                local worldSpaceSize = spawnPart.CFrame:vectorToWorldSpace(spawnPart.Size);
+                worldSpaceSize = Vector3.new(math.abs(worldSpaceSize.X), math.abs(worldSpaceSize.Y), math.abs(worldSpaceSize.Z));
+
+                local newSpawnCFrame = spawnPart.CFrame * CFrame.new(random:NextNumber(-worldSpaceSize.X/2, worldSpaceSize.X/2), 2.35, random:NextNumber(-worldSpaceSize.Z/2, worldSpaceSize.Z/2));
+                setSpawnCFrame = newSpawnCFrame;
+            end
+            if shared.WorldName == "Safehome" then
+                local safehomeClass = shared.WorldCore and (shared.WorldCore:GetSafehomeClass(player) or shared.WorldCore:GetFactionSafehomeClass());
+                local safehomeSpawnCf = safehomeClass and safehomeClass:GetSpawnCFrame();
+                if safehomeSpawnCf then
+                    setSpawnCFrame = safehomeSpawnCf;
+                    Debugger:Log("Safehome spawn location set.");
+                end
+            end
+            if gameSave.Gps ~= "" then
+                local gpsLib = modGpsLibrary:Find(gameSave.Gps);
+                if gpsLib and gpsLib.Position and gpsLib.WorldName == shared.WorldName then
+                    setSpawnCFrame = CFrame.new(gpsLib.Position);
+                    gameSave.Gps = "";
+                    Debugger:Log("Gps spawn location set.");
+
+                end
+            end
+            if setSpawnCFrame then
+                Debugger:Log("Spawning on spawnId:", spawnId);
+
+            else
+                local spawnPart = nil;
+
+                local availableSpawns = {};
+                for _, obj in pairs(workspace:GetChildren()) do
+                    if obj:IsA("SpawnLocation") and obj.Enabled then
+                        table.insert(availableSpawns, obj);
+                    end
+                end
+                spawnPart = #availableSpawns > 0 and availableSpawns[math.random(1, #availableSpawns)] or nil;
+
+                if spawnPart then
+                    local worldSpaceSize = spawnPart.CFrame:vectorToWorldSpace(spawnPart.Size);
+                    worldSpaceSize = Vector3.new(math.abs(worldSpaceSize.X), math.abs(worldSpaceSize.Y), math.abs(worldSpaceSize.Z));
+
+                    local newSpawnCFrame = spawnPart.CFrame * CFrame.new(random:NextNumber(-worldSpaceSize.X/2, worldSpaceSize.X/2), 2.35, random:NextNumber(-worldSpaceSize.Z/2, worldSpaceSize.Z/2));
+                    setSpawnCFrame = newSpawnCFrame;
+                    Debugger:Log("Spawning on random.");
+                else
+                    setSpawnCFrame = CFrame.new(0, 10, 0);
+                    Debugger:Log("Spawning on origin.");
+                end
+            end
+
+            profile.SpawnCFrame = setSpawnCFrame;
+            playerClass.SpawnCFrame = setSpawnCFrame;
+            spawnPos = setSpawnCFrame.Position;
+
+            task.delay(0, function()
+                playerClass:SetCFrame(setSpawnCFrame);
+            end)
+
+            gameSave:SumMasteries();
+
+            local perkCupcakes = modEvents:GetEvent(player, "perkCupcakes");
+
+            if perkCupcakes ~= nil then
+                if perkCupcakes.Remaining > 0 then
+                    task.spawn(function()
+                        task.wait(5);
+                        shared.Notify(player, "Your max perks have been turned into cupcakes, talk to Mason to claim them! Remaining: ".. (perkCupcakes.Remaining or 0), "Inform");
+
+                    end)
+                end
+
+            else
+                local playerPerks = gameSave:GetStat("Perks");
+                if playerPerks > modGlobalVars.MaxPerks then
+                    local perkCupcakes = modEvents:GetEvent(player, "perkCupcakes");
+
+                    if perkCupcakes == nil then
+                        local cupcakesCount = 0;
+
+                        if playerPerks > modGlobalVars.MaxPerks then
+                            cupcakesCount = math.floor((playerPerks-modGlobalVars.MaxPerks)/1000);
+                            playerPerks = playerPerks -(1000 * cupcakesCount);
+                        end
+
+                        if cupcakesCount > 0 then
+                            gameSave:AddStat("Perks", cupcakesCount * -1000);
+                            modEvents:NewEvent(player, {Id="perkCupcakes"; Max=cupcakesCount; Remaining=cupcakesCount;});
+                        end
+                    end
+                end
+
+            end
+
+            local customizePacks = modItemsLibrary.Library:ListByKeyValue("UnlockPack", function(value)
+                return value ~= nil;
+            end)
+
+            local function unlockCodex(packId, packType)
+                for a=1, #customizePacks do
+                    local itemLib = customizePacks[a];
+                    if itemLib.UnlockPack and itemLib.UnlockPack.Type == packType and itemLib.UnlockPack.Id == packId then
+
+                        profile:UnlockItemCodex(itemLib.Id);
+
+                        break;
+                    end
+                end
+            end
+
+            for packId, _ in pairs(profile.ColorPacks) do
+                unlockCodex(packId, "Color");
+            end
+            for packId, _ in pairs(profile.SkinsPacks) do
+                unlockCodex(packId, "Skin");
+            end
+
+            for baseItemId, list in pairs(profile.ItemUnlockables) do
+                for itemId, _ in pairs(list) do
+                    profile:UnlockItemCodex(itemId);
+                end
+            end
+
+        end
+
+        -- Delete ff;
+        task.spawn(function()
+            task.wait(10);
+            if not player:IsDescendantOf(game.Players) then return end;
+            while player:IsDescendantOf(game.Players) do
+                local newPos = rootPart.Position;
+                if (newPos-spawnPos).Magnitude > 16 then
+                    break;
+                end
+                task.wait(1);
+            end
+            game.Debris:AddItem(ff, 1);
+        end)
+
+
+        local missionProfile = modMission.GetMissions(player.Name);
+        if missionProfile then missionProfile:UpdateObjectives(); end
+
+        task.spawn(function()
+            local nameTagDisplay = templateOverHeadNameDisplay:Clone();
+            nameTagDisplay.Parent = rootPart;
+            nameTagDisplay.Adornee = rootPart;
+
+            profile:RefreshPlayerTitle();
+            nameTagDisplay:SetAttribute("ConfigShowNameDisplays", modConfigurations.ShowNameDisplays);
+
+            CollectionService:AddTag(nameTagDisplay, "PlayerNameDisplays");
+            local objectTag = Instance.new("ObjectValue");
+            objectTag.Name = "PlayerTag";
+            objectTag.Value = player;
+            objectTag.Parent = nameTagDisplay;
+
+            if profile.GamePass.PortableWorkbench then
+                gameSave:AwardAchievement("theeng");
+            end
+            if profile.GamePass.VipTraveler then
+                gameSave:AwardAchievement("viptra");
+            end
+        end)
+
+        modLeaderboardService.Update();
     elseif RunService:IsClient() then
     end
 end
 
 function RotdCore.OnPlayerRemoving(player)
     if RunService:IsServer() then
+        local playerClass = modPlayers.get(player);
+
+        if shared.WorldName ~= "Safehome" then
+            local exitMsg = false;
+            if playerClass and playerClass.IsTeleporting and playerClass.TeleportPlaceId then
+                local worldId = modBranchConfigurations.GetWorldName(playerClass.TeleportPlaceId);
+                local worldName = (modBranchConfigurations.GetWorldDisplayName(worldId) or worldId);
+
+                shared.Notify(game.Players:GetPlayers(), player.Name.." leaving to "..worldName..".", "Inform");
+                Debugger:Log(player.Name.." leaving to "..worldName..".");
+
+                exitMsg = true;
+            end
+            if not exitMsg then
+                shared.Notify(game.Players:GetPlayers(), player.Name.." has left the game.", "Inform");
+                Debugger:Log(player.Name.." has left the game.");
+            end
+        end
     elseif RunService:IsClient() then
     end
 end
 
 function RotdCore.onRequire()
     Debugger:Print("RotdCore onRequire.");
-    
+
+    if RunService:IsServer() then
+        shared.require(game.ServerScriptService.ServerLibrary.WorldNaturalResource);
+    end
 end
 
 Debugger:Print("Init RotdCore.");

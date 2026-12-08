@@ -27,32 +27,42 @@ function SafehomeService.onRequire()
     end);
 end
 
-function SafehomeService.teleportAllPlayersToSpawn()
-    local spawnLocation = workspace:FindFirstChildWhichIsA("SpawnLocation");
-    if spawnLocation == nil then return end;
-
-    for _, player: Player in pairs(game.Players:GetPlayers()) do
-        local playerClass: PlayerClass = shared.modPlayers.get(player);
-        playerClass:SetCFrame(spawnLocation.CFrame * CFrame.new(0, 3, 0));
-    end
-end
+local CHUNK_SIZE = 512;
 
 local SafehomeClass = {};
 SafehomeClass.__index = SafehomeClass;
 
-function SafehomeClass.new(player: Player?)
+function SafehomeClass.new(player: Player?, chunkVec: Vector2?)
+    local resolvedChunkVec = chunkVec or Vector2.zero;
+
     local self = {
         IsLoading = false;
-        IsSafehomeWorld = modBranchConfigurations.IsWorld("Safehome");
+        IsSafehomeWorld = shared.WorldName == "Safehome";
 
         Owner = player;
         FactionTag = nil;
         MapId = nil;
         IsInspectOnly = false;
 
+        ChunkVec = resolvedChunkVec;
+        ChunkOffset = Vector3.new(resolvedChunkVec.X * CHUNK_SIZE, 0, resolvedChunkVec.Y * CHUNK_SIZE);
+
         Garbage = modGarbageHandler.new();
 
         SpawnBasePart = nil;
+        SpawnLocation = nil;
+        
+        EnvironmentFolder = nil;
+        DebrisFolder = nil;
+        ClipsFolder = nil;
+        InteractablesFolder = nil;
+        WorldFolder = nil;
+        CustomizableFolder = nil;
+
+        LightSources = {};
+        PartyLightsDebounce = false;
+        PartyLightsActive = false;
+
         InteractConfigList = {};
         DestructConfigList = {};
         NpcClassList = {};
@@ -60,22 +70,38 @@ function SafehomeClass.new(player: Player?)
 
     setmetatable(self, SafehomeClass);
 
-    if player then
-        player.Destroying:Connect(self.Destroy);
-    end
-
     return self;
+end
+
+function SafehomeClass:GetFolderName(): string
+    if self.FactionTag then
+        return `Safehome_Faction_{self.FactionTag}`;
+    elseif self.Owner then
+        return `Safehome_{self.Owner.UserId}`;
+    end
+    return "Safehome_Unknown";
 end
 
 function SafehomeClass:Destroy()
     Debugger:Warn(`SafehomeClass:Destroy()`);
     self.Garbage:Destruct();
     table.clear(self.InteractConfigList);
+    table.clear(self.DestructConfigList);
 
     for npcName, npcClass in pairs(self.NpcClassList) do
         npcClass:Destroy();
     end
     table.clear(self.NpcClassList);
+
+    if self.Owner then
+        self.Owner:SetAttribute("SafehomeMap", nil);
+
+        local soundSystemName = `SafehomeSoundSystem_{self.Owner.UserId}`;
+        local soundSystem = workspace:FindFirstChild(soundSystemName);
+        if soundSystem then
+            soundSystem:Destroy();
+        end
+    end
 
     self.Owner = nil;
 end
@@ -86,12 +112,17 @@ function SafehomeClass:ChangeMap(mapId: string)
     self.IsLoading = true;
 
     mapId = mapId or "default";
-    if self.MapId == mapId then 
+    if self.MapId == mapId then
         self.IsLoading = false;
         return
     end;
     self.MapId = mapId;
-    workspace:SetAttribute("SafehomeMap", mapId);
+
+    if self.FactionTag then
+        workspace:SetAttribute("SafehomeMap", mapId);
+    elseif self.Owner then
+        self.Owner:SetAttribute("SafehomeMap", mapId);
+    end
 
 	local safehomeLib = modSafehomesLibrary:Find(mapId);
 	if safehomeLib == nil then
@@ -104,24 +135,81 @@ function SafehomeClass:ChangeMap(mapId: string)
         npcClass.RootPart.Anchored = true;
     end
     table.clear(self.InteractConfigList);
-    
-    if self.IsSafehomeWorld then
-        SafehomeService.teleportAllPlayersToSpawn();
-    end
+    table.clear(self.DestructConfigList);
     
     self.Garbage:Destruct();
+
     self.SpawningPlatformFolder = nil;
+    self.SpawnBasePart = nil;
+    self.SpawnLocation = nil;
+    self.EnvironmentFolder = nil;
+    self.DebrisFolder = nil;
+    self.ClipsFolder = nil;
+    self.InteractablesFolder = nil;
+    self.WorldFolder = nil;
+    self.CustomizableFolder = nil;
 
     if self.IsSafehomeWorld then
         local TEMPLATE_SAFEHOME_MAPS = game.ServerStorage:WaitForChild("SafehomeMaps");
-        local mapFolder = TEMPLATE_SAFEHOME_MAPS:FindFirstChild(mapId);
-        local newMap = mapFolder:Clone();
+        local mapModel = TEMPLATE_SAFEHOME_MAPS:FindFirstChild(mapId);
+        if mapModel == nil then
+            Debugger:Warn("Missing safehome map", mapId);
+            self.IsLoading = false;
+            return;
+        end
+
+        local newMap: Model = mapModel:Clone();
+
+        -- Move the whole map to the allocated chunk so multiple safehomes
+        -- can coexist in the same world without overlapping.
+        local offset = self.ChunkOffset;
+        if offset ~= Vector3.zero then
+            newMap:PivotTo(CFrame.new(offset));
+        end
+
+        -- Personal safehomes get their own container folders so that
+        -- multiple safehomes in the same world do not collide.
+        local useContainers = self.FactionTag == nil;
+        if useContainers then
+            local folderName = self:GetFolderName();
+
+            self.EnvironmentFolder = Instance.new("Folder");
+            self.EnvironmentFolder.Name = folderName;
+            self.EnvironmentFolder.Parent = workspace.Environment;
+            self.Garbage:Tag(self.EnvironmentFolder);
+
+            self.DebrisFolder = Instance.new("Folder");
+            self.DebrisFolder.Name = folderName;
+            self.DebrisFolder.Parent = workspace.Debris;
+            self.Garbage:Tag(self.DebrisFolder);
+
+            self.ClipsFolder = Instance.new("Folder");
+            self.ClipsFolder.Name = folderName;
+            self.ClipsFolder.Parent = workspace.Clips;
+            self.Garbage:Tag(self.ClipsFolder);
+
+            self.InteractablesFolder = Instance.new("Folder");
+            self.InteractablesFolder.Name = folderName;
+            self.InteractablesFolder.Parent = workspace.Interactables;
+            self.Garbage:Tag(self.InteractablesFolder);
+
+            self.WorldFolder = Instance.new("Folder");
+            self.WorldFolder.Name = folderName;
+            self.WorldFolder.Parent = workspace;
+            self.Garbage:Tag(self.WorldFolder);
+        end
+
+        local environmentTarget = self.EnvironmentFolder or workspace.Environment;
+        local debrisTarget = self.DebrisFolder or workspace.Debris;
+        local clipsTarget = self.ClipsFolder or workspace.Clips;
+        local interactablesTarget = self.InteractablesFolder or workspace.Interactables;
+        local worldTarget = self.WorldFolder or workspace;
 
         for _, obj in pairs(newMap:GetChildren()) do
             if obj.Name == "Environment" then
                 for _, c in pairs(obj:GetChildren()) do
                     if c.Name == "FactionElements" and self.FactionTag == nil then
-                        game.Debris:AddItem(obj, 0);
+                        c:Destroy();
 
                     elseif c.Name == "Game" then
                         for _, gameChild in pairs(c:GetChildren()) do
@@ -138,24 +226,27 @@ function SafehomeClass:ChangeMap(mapId: string)
                             end
                         end
                         self.Garbage:Tag(c);
-                        c.Parent = workspace.Environment;
+                        c.Parent = environmentTarget;
 
                     else
+                        if c.Name == "Customizable" then
+                            self.CustomizableFolder = c;
+                        end
                         self.Garbage:Tag(c);
-                        c.Parent = workspace.Environment;
+                        c.Parent = environmentTarget;
                     end
                 end
                 
             elseif obj.Name == "Debris" then
                 for _, c in pairs(obj:GetChildren()) do
                     self.Garbage:Tag(c);
-                    c.Parent = workspace.Debris;
+                    c.Parent = debrisTarget;
                 end
                 
             elseif obj.Name == "Clips" then
                 for _, c in pairs(obj:GetChildren()) do
                     self.Garbage:Tag(c);
-                    c.Parent = workspace.Clips;
+                    c.Parent = clipsTarget;
                 end
                 
                 
@@ -170,7 +261,7 @@ function SafehomeClass:ChangeMap(mapId: string)
             elseif obj.Name == "Interactables" then
                 for _, c in pairs(obj:GetChildren()) do
                     self.Garbage:Tag(c);
-                    c.Parent = workspace.Interactables;
+                    c.Parent = interactablesTarget;
                     
                     local interactConfig = c:FindFirstChild("Interactable", true);
                     if interactConfig and interactConfig:IsA("Configuration") then
@@ -188,9 +279,11 @@ function SafehomeClass:ChangeMap(mapId: string)
             else
                 if obj.Name == "Spawns" then
                     self.SpawnBasePart = obj;
+                elseif obj:IsA("SpawnLocation") then
+                    self.SpawnLocation = obj;
                 end
                 self.Garbage:Tag(obj);
-                obj.Parent = workspace;
+                obj.Parent = worldTarget;
 
             end
         end
@@ -211,23 +304,74 @@ function SafehomeClass:ChangeMap(mapId: string)
 
     for npcName, npcClass: NpcClass in pairs(self.NpcClassList) do
         local npcSpotAtt = self:GetNpcSpot(npcClass.Name);
-        npcClass:SetCFrame(npcSpotAtt.WorldCFrame);
+        if npcSpotAtt then
+            npcClass:SetCFrame(npcSpotAtt.WorldCFrame);
+        end
 
         npcClass.RootPart.Anchored = false;
     end
 
+    self:TeleportPlayersToSpawn();
+
     self.IsLoading = false;
+end
+
+function SafehomeClass:GetSpawnCFrame(): CFrame?
+    local spawnsBasePart = self.SpawnBasePart;
+    if spawnsBasePart then
+        local defaultSpawnAtt = spawnsBasePart:FindFirstChild("DefaultSpawn");
+        if defaultSpawnAtt and defaultSpawnAtt:IsA("Attachment") then
+            return defaultSpawnAtt.WorldCFrame;
+        end
+    end
+
+    if self.SpawnLocation then
+        return self.SpawnLocation.CFrame * CFrame.new(0, 3, 0);
+    end
+
+    return nil;
+end
+
+function SafehomeClass:IsPositionInSafehomeChunk(position: Vector3): boolean
+    local halfSize = CHUNK_SIZE / 2;
+    local offset = self.ChunkOffset;
+
+    return math.abs(position.X - offset.X) <= halfSize
+        and math.abs(position.Z - offset.Z) <= halfSize;
+end
+
+function SafehomeClass:TeleportPlayersToSpawn()
+    local spawnCf = self:GetSpawnCFrame();
+    if spawnCf == nil then return end;
+
+    for _, player in ipairs(game.Players:GetPlayers()) do
+        local playerClass: PlayerClass = shared.modPlayers.get(player);
+        if playerClass == nil then continue end;
+
+        local shouldTeleport = (player == self.Owner);
+
+        if not shouldTeleport then
+            local rootPart = playerClass.RootPart;
+            if rootPart and self:IsPositionInSafehomeChunk(rootPart.Position) then
+                shouldTeleport = true;
+            end
+        end
+
+        if not shouldTeleport then continue end;
+
+        playerClass.SafeCFrame = spawnCf;
+
+        if playerClass.Humanoid and playerClass.RootPart then
+            playerClass:SetCFrame(spawnCf);
+        end
+    end
 end
 
 function SafehomeClass:GetNpcSpot(npcName: string)
     local spawnsBasePart = self.SpawnBasePart;
-    if self.SpawnBasePart == nil then return end;
+    if spawnsBasePart == nil then return end;
     
     local defaultSpawnAtt = spawnsBasePart:WaitForChild("DefaultSpawn");
-
-	if spawnsBasePart == nil then
-		return defaultSpawnAtt;
-	end
 	
 	local npcSpots = {};
 	for _, spawnAtt in pairs(spawnsBasePart:GetChildren()) do
@@ -321,7 +465,7 @@ function SafehomeClass:LoadCustomization(homeData)
 
     Debugger:Warn("Safehome homeData", homeData);
 
-    local safehomeCustomizableFolder = workspace.Environment:FindFirstChild("Customizable");
+    local safehomeCustomizableFolder = self.CustomizableFolder;
     if safehomeCustomizableFolder then
         for groupId, groupData in pairs(homeData and homeData.Customization or {}) do
             local folder = safehomeCustomizableFolder:FindFirstChild(groupId);
@@ -337,8 +481,11 @@ function SafehomeClass:LoadCustomization(homeData)
 end
 
 function SafehomeClass:GetSpawnPlatform(spaceSize, platformsFilterFunc)
+    local spawningPlatformFolder = self.SpawningPlatformFolder;
+    if spawningPlatformFolder == nil then return end;
+
     local outsideSpawnPlatforms = {};
-    for _, obj in pairs(self.SpawningPlatformFolder:GetChildren()) do
+    for _, obj in pairs(spawningPlatformFolder:GetChildren()) do
         if platformsFilterFunc ~= nil and platformsFilterFunc(obj) ~= true then continue end;
 
         table.insert(outsideSpawnPlatforms, obj);

@@ -25,8 +25,6 @@ if RunService:IsServer() then
 
 	-- MARK: DialogueHandler
 	Dialogues.DialogueHandler = function(player, dialog, data)
-		local safehomeClass = shared.WorldCore.SafehomeClass;
-
 		local npcName = dialog.Name;
 		
 		local profile = shared.modProfile:Get(player);
