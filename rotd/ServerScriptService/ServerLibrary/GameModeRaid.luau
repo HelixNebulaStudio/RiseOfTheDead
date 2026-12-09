@@ -30,7 +30,6 @@ local modTables = shared.require(game.ReplicatedStorage.Library.Util.Tables);
 local modNpcs = shared.modNpcs;
 local modItemDrops = shared.require(game.ServerScriptService.ServerLibrary.ItemDrops);
 
-local ActiveChunks = {};
 --==
 local platformParam = OverlapParams.new();
 platformParam.FilterType = Enum.RaycastFilterType.Include;
@@ -67,6 +66,9 @@ function Raid.new()
 		EliminateCount=0;
 		
 		SpawnChunkCount = 0;
+
+		ActiveChunks = {};
+		ActiveChunkSet = {};
 
 		Objective = {
 			Id = "Eliminate";
@@ -335,16 +337,33 @@ function Raid:Load()
 
 		--MARK: Spawn Chunks
 		local chunkIndex = 0;
-		local chunkSize = self.SpawnChunks.Size.X;
+		local chunkSize = self.SpawnChunks.Size;
+		local chunkSizeX, chunkSizeY, chunkSizeZ = chunkSize.X, chunkSize.Y, chunkSize.Z;
+		local chunkHalfHeight = chunkSizeY/2;
+		local chunkOffset = self.SpawnChunkOffset;
+
+		local spawnPlatformList = {spawnPlatformFolder};
+		local chunkRaycastParams = RaycastParams.new();
+		chunkRaycastParams.FilterType = Enum.RaycastFilterType.Include;
+		chunkRaycastParams.FilterDescendantsInstances = spawnPlatformList;
+		chunkRaycastParams.IgnoreWater = true;
+
 		for _, spawnPlatform in ipairs(spawnPlatformFolder:GetDescendants()) do
 			if not spawnPlatform:IsA("BasePart") then continue end;
 
 			local center = spawnPlatform.Position;
-			local size = spawnPlatform.Size/chunkSize;
+			local size = spawnPlatform.Size;
 
-			local regionSize = Vector3.new(math.max(math.floor(size.X)-1, 1), 0, math.max(math.floor(size.Z)-1, 1));
+			local regionSize = Vector3.new(
+				math.max(math.floor(size.X/chunkSizeX)-1, 1),
+				0,
+				math.max(math.floor(size.Z/chunkSizeZ)-1, 1)
+			);
 			self.SpawnChunks:GetRegion(center, regionSize);
 		end
+
+		local sampleCount = shared.gameConfig.SpawnChunkSampleCount or (math.ceil(chunkSizeX/4)+4);
+
 		for point, node in pairs(self.SpawnChunks.Nodes) do
 			local chunk = node:GetObject();
 			if chunk.init == true then continue end;
@@ -352,14 +371,13 @@ function Raid:Load()
 
 			chunkIndex += 1;
 			chunk.Index = chunkIndex;
-			chunk.LastTouched = tick()-60;
 			chunk.Points = {};
 			chunk.EnemyList = {};
 
 			local dbPart;
 			if debugSpawnPlatforms == true then
-				dbPart = Debugger:PointPart(point + self.SpawnChunkOffset);
-				dbPart.Size = self.SpawnChunks.Size;
+				dbPart = Debugger:PointPart(point + chunkOffset);
+				dbPart.Size = chunkSize;
 				dbPart.CastShadow = false;
 				dbPart.Shape = Enum.PartType.Block;
 				dbPart.Transparency = 0.95;
@@ -368,21 +386,22 @@ function Raid:Load()
 			end
 
 			local avgPos;
-			for b=1, math.ceil(chunkSize/4)+4 do
+			for b=1, sampleCount do
 				local localRandomPoint = Vector3.new(
-					math.random(-chunkSize/2, chunkSize/2),
+					math.random(-chunkSizeX/2, chunkSizeX/2),
 					0,
-					math.random(-chunkSize/2, chunkSize/2)
+					math.random(-chunkSizeZ/2, chunkSizeZ/2)
 				);
 
-				local rngPoint = point + localRandomPoint + self.SpawnChunkOffset;
+				local rngPoint = point + localRandomPoint + chunkOffset;
 				local _, surfacePt = modVector.getSurface(
-					{spawnPlatformFolder}, 
-					rngPoint + Vector3.yAxis * (self.SpawnChunks.Size.Y/2), 
-					-Vector3.yAxis * self.SpawnChunks.Size.Y
+					spawnPlatformList,
+					rngPoint + Vector3.yAxis * chunkHalfHeight,
+					-Vector3.yAxis * chunkSizeY,
+					chunkRaycastParams
 				);
 				if debugSpawnPlatforms == true then
-					local dbSpawnPart = Debugger:PointPart(rngPoint + Vector3.yAxis * (self.SpawnChunks.Size.Y/2));
+					local dbSpawnPart = Debugger:PointPart(rngPoint + Vector3.yAxis * chunkHalfHeight);
 					dbSpawnPart.Name = `badSpawn`;
 					dbSpawnPart.Color = Color3.fromRGB(255, 0, 0);
 					dbSpawnPart.Size = Vector3.one * 0.5;
@@ -411,7 +430,7 @@ function Raid:Load()
 				if avgPos then avgPos = avgPos/#chunk.Points; end;
 				chunk.Position = avgPos;
 			else
-				game.Debris:AddItem(dbPart, 0);
+				if dbPart then game.Debris:AddItem(dbPart, 0); end;
 				node:Destroy();
 			end
 		end
@@ -696,6 +715,15 @@ function Raid:PickEnemy(paramPacket)
 	return "Zombie";
 end
 
+function Raid:_DeactivateChunk(chunk)
+	self.ActiveChunkSet[chunk] = nil;
+
+	local index = table.find(self.ActiveChunks, chunk);
+	if index then
+		table.remove(self.ActiveChunks, index);
+	end
+end
+
 --MARK: SpawnEnemy
 function Raid:SpawnEnemy(npcName, paramPacket)
 	paramPacket = paramPacket or {};
@@ -718,14 +746,14 @@ function Raid:SpawnEnemy(npcName, paramPacket)
 		local npcClass: NpcClass = shared.modNpcs.Octree:GetFurthestNodeFromPoints(playerPositions, filterFunc) :: NpcClass;
 		if npcClass then
 			
-			for a=#ActiveChunks, 1, -1 do
-				local chunk = ActiveChunks[a];
+			for a=#self.ActiveChunks, 1, -1 do
+				local chunk = self.ActiveChunks[a];
 				if chunk.EnemyList == nil or chunk.EnemyList[npcClass] == nil then continue end;
 
 				chunk.EnemyList[npcClass] = nil;
 
 				if next(chunk.EnemyList) == nil then
-					table.remove(ActiveChunks, a);
+					self:_DeactivateChunk(chunk);
 					--Debugger:StudioLog(`Chunk ({chunk.Index}) resetted.`);
 				end
 				break;
@@ -831,8 +859,8 @@ function Raid:SpawnEnemy(npcName, paramPacket)
 					end
 				end
 
-				for a=#ActiveChunks, 1, -1 do
-					local chunk = ActiveChunks[a];
+				for a=#self.ActiveChunks, 1, -1 do
+					local chunk = self.ActiveChunks[a];
 					if chunk.EnemyList == nil or chunk.EnemyList[npcClass] == nil then continue end;
 
 					chunk.EnemyList[npcClass] = nil;
@@ -873,6 +901,13 @@ function Raid:Start()
 	
 	self.DoorsOpened = 0;
 	self.Wave = 1;
+
+	self.ActiveChunks = {};
+	self.ActiveChunkSet = {};
+	for _, node in pairs(self.SpawnChunks.Nodes) do
+		local chunk = node:GetObject();
+		if chunk.EnemyList then chunk.EnemyList = {}; end;
+	end
 	
 	-- Difficulty
 	local highestLevel = 0;
@@ -1157,6 +1192,13 @@ function Raid:Initialize(roomData)
 			table.insert(self.Characters, character);
 
 			activeLoop = true;
+
+			local activateRadius = shared.gameConfig.SpawnActivateRadius or 128;
+			local moveThresholdSqrd = math.max(activateRadius*0.25, 8)^2;
+
+			local sortedChunks = nil;
+			local lastQueryPos: Vector3? = nil;
+
 			while activeLoop do
 				if self.Status ~= EnumStatus.InProgress then
 					task.wait(1);
@@ -1165,43 +1207,39 @@ function Raid:Initialize(roomData)
 
 				local playerPosition = playerClass:GetCFrame().Position;
 
-				local chunksList = self.SpawnChunks.Octree:RadiusSearch(
-					playerPosition, 
-					shared.gameConfig.SpawnActivateRadius or 128
-				);
-				local chunkAccessed = 0;
+				if sortedChunks == nil or lastQueryPos == nil
+				or modVector.distanceSqrdXZ(playerPosition, lastQueryPos) >= moveThresholdSqrd then
+					lastQueryPos = playerPosition;
 
-				local sortedChunks = {};
-				for a=1, #chunksList do
-					local chunk = chunksList[a];
+					local chunksList = self.SpawnChunks.Octree:RadiusSearch(playerPosition, activateRadius);
 
-					chunk.LastTouched = tick();
-					if chunk.Position == nil then continue end;
-					
-					local dist = modVector.distanceSqrdXZ(playerPosition, chunk.Position);
-					local floor = math.abs(playerPosition.Y-chunk.Position.Y)^2 *3;
+					sortedChunks = {};
+					for a=1, #chunksList do
+						local chunk = chunksList[a];
+						if chunk.Position == nil then continue end;
 
-					table.insert(sortedChunks, {
-						Chunk = chunk;
-						Dist = dist;
-						Floor = floor;
-					})
+						local dist = modVector.distanceSqrdXZ(playerPosition, chunk.Position);
+						local floor = math.abs(playerPosition.Y-chunk.Position.Y)^2 *3;
+
+						table.insert(sortedChunks, {
+							Chunk = chunk;
+							Dist = dist;
+							Floor = floor;
+						})
+					end
+					table.sort(sortedChunks, function(a, b)
+						return (a.Dist + a.Floor) < (b.Dist + b.Floor);
+					end)
 				end
-				table.sort(sortedChunks, function(a, b)
-					return (a.Dist + a.Floor) < (b.Dist + b.Floor);
-				end)
-				
+
 				for _, sortData in ipairs(sortedChunks) do
 					local chunk = sortData.Chunk;
 
-					if table.find(ActiveChunks, chunk) then continue end;
-					table.insert(ActiveChunks, chunk);
-					
-					chunkAccessed += 1;
+					if self.ActiveChunkSet[chunk] then continue end;
 
 					local pickPoints = {};
 					local numToSpawn = math.min(
-						math.random(self.SpawnsPerChunk.Min, self.SpawnsPerChunk.Max), 
+						math.random(self.SpawnsPerChunk.Min, self.SpawnsPerChunk.Max),
 						#chunk.Points
 					);
 					if self.SpawnsPerChunk.Max < 1 then
@@ -1217,6 +1255,9 @@ function Raid:Initialize(roomData)
 					end
 
 					if #pickPoints > 0 then
+						table.insert(self.ActiveChunks, chunk);
+						self.ActiveChunkSet[chunk] = true;
+
 						for a=1, #pickPoints do
 							local spawnPoint: Vector3 = pickPoints[a];
 							local newSpawnCf: CFrame = CFrame.new(spawnPoint) * CFrame.Angles(0, math.rad(math.random(0, 360)), 0);

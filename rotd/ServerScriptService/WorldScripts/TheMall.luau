@@ -104,12 +104,6 @@ function WorldCore.onRequire()
                         return;
                     end
 
-                    local content = {};
-                    if modEvents:GetEvent(player, "mallGift") == nil then
-                        content = modCrates.GenerateRewards("mallGift");
-                        modEvents:NewEvent(player, {Id="mallGift"});
-                    end
-                    
                     local spawnPoint = CFrame.new(702.059998, 10.0209656, -693.022827, -1, 0, 0, 0, 1, 0, 0, 0, -1);
 
                     local spawnAtt = interactable.Part:FindFirstChild("RewardSpawn");
@@ -117,13 +111,7 @@ function WorldCore.onRequire()
                         spawnPoint = spawnAtt.WorldCFrame;
                     end
 
-                    modCrates.spawn(
-                        "mallGift", 
-                        spawnPoint, 
-                        {player}, 
-                        content, 
-                        true
-                    );
+                    WorldCore:SpawnGift(player, "mallGift", spawnPoint);
 
                     shared.Notify(player, "You found a Mall's Gift from the safe.", "Reward");
                 end)

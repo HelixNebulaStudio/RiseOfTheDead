@@ -163,7 +163,7 @@ function modWorldCoreClass:SpawnGift(player: Player, giftId: string, giftCf: CFr
             Id = giftId;
             ResetTime = os.time() + shared.Const.MonthSecs;
         });
-        content = modCrates.GenerateRewards(giftId); 
+        content = modCrates.GenerateRewards(giftId);
     end
 
     profile.Garbage:Tag(modCrates.spawn(giftId, giftCf, {player}, content, true));

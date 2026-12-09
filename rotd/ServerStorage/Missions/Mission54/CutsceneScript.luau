@@ -108,7 +108,7 @@ return function(CutsceneSequence)
 
 					task.wait(1);
 
-					modAudio.Play("HordeGrowl", workspace);
+					modAudio.Play("HordeGrowl", playerClass.Head);
 
 					masonNpcClass.Move:Face(Vector3.new(1000, 0, 0));
 					task.wait(1);

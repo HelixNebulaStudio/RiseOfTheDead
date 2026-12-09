@@ -9,6 +9,8 @@ local modFactions;
 if RunService:IsClient() then
     localPlayer = game.Players.LocalPlayer;
 
+    modMarkers = shared.require(game.ReplicatedStorage.Library.Markers);
+
 elseif RunService:IsServer() then
     modFactions = shared.require(game.ServerScriptService.ServerLibrary.Factions);
 
@@ -23,6 +25,27 @@ function WorldCore.onRequire()
         local modPlayerSafehome = shared.require(script.PlayerSafehome, WorldCore);
 
         local remoteSafehomeRequest = modRemotesManager:Get("SafehomeRequest");
+
+        function WorldCore:applySeasonColors(target: Instance): ()
+            local isWinter = workspace:GetAttribute("Season") == "Winter";
+            local grassColor = isWinter and Color3.fromRGB(255, 255, 255) or modDeadZone.GRASS_COLOR;
+
+            local function apply(part: BasePart)
+                if part.Material == Enum.Material.Grass then
+                    part.Color = grassColor;
+                    if isWinter then
+                        part.Material = Enum.Material.Snow;
+                    end
+                end
+            end
+
+            if target:IsA("BasePart") then apply(target); return; end
+            for _, descendant in ipairs(target:GetDescendants()) do
+                if descendant:IsA("BasePart") then
+                    apply(descendant);
+                end
+            end
+        end
 
         WorldCore:initDeadzoneChunks();
 
@@ -120,6 +143,19 @@ function WorldCore.onRequire()
             removeNonFriend(player);
         end)
 
+        shared.modPlayers.OnPlayerSpawn:Connect(function(playerClass: PlayerClass, character: Model)
+            if playerClass:GetInstance() ~= localPlayer then return end; 
+
+            local spawnCframe = character:GetPivot();
+
+            local factionTag = workspace:GetAttribute("FactionHeadquarters");
+            local factionColor = workspace:GetAttribute("FactionColor");
+            local markerTag = factionTag or "Safehome";
+
+            local markerPoint = spawnCframe.Position + Vector3.new(0, 10, 0);
+            modMarkers.SetMarker(markerTag, markerPoint, markerTag, modMarkers.MarkerTypes.Waypoint);
+            modMarkers.SetColor(markerTag, factionColor or Color3.fromRGB(110, 179, 217));
+        end)
     end
 end
 

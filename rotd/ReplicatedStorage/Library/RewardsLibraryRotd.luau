@@ -1502,6 +1502,18 @@ function library.onRequire()
 		};
 	};
 
+	library:Add{
+		Id="lootTier2";
+		Name="Tier 2 Environment Loot";
+		Rewards={
+			{ItemId="lantern"; Quantity=1; Chance=1;};
+
+			{ItemId="zricerahornbp"; Quantity=1; Chance=1;};
+			{ItemId="vexlingbp"; Quantity=1; Chance=1;};
+			{ItemId="nekronparticulatecachebp"; Quantity=1; Chance=1;};
+		};
+	};
+
 	--== Safehome;
 	library:Add{
 		Id="safehomeMedic";

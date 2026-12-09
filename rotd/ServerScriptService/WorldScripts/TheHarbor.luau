@@ -99,23 +99,8 @@ function WorldCore.onRequire()
                     local playerClass: PlayerClass = shared.modPlayers.get(player);
                     playerClass:SetCFrame(tpCframe);
                     
-                    local exist = false;
-                    for a=1, #profile.Junk.CacheInstances do
-                        if profile.Junk.CacheInstances[a] and profile.Junk.CacheInstances[a].Name == "Harbor's Gift" then
-                            exist = true;
-                        end
-                    end
-                    
-                    if not exist then
-                        local content = {};
-                        if profile.Flags:Get("harborGift") == nil then
-                            content = modCrates.GenerateRewards("harborGift");
-                            profile.Flags:Add{Id="harborGift"};
-                        end
-                                            
-                        local giftCf = CFrame.new(-520.727661, -68.5934601, 437.814148, -1, 0, 0, 0, 1, 0, 0, 0, -1);
-                        profile.Garbage:Tag(modCrates.spawn("harborGift", giftCf, {player}, content, true));
-                    end
+                    local giftCf = CFrame.new(-520.727661, -68.5934601, 437.814148, -1, 0, 0, 0, 1, 0, 0, 0, -1);
+                    WorldCore:SpawnGift(player, "harborGift", giftCf);
                     
                     modAudio.Play("HeavyMetalDoor", interactPart.Destination).PlaybackSpeed = 0.5;
                 end

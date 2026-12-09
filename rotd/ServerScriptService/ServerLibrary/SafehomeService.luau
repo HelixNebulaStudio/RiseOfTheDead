@@ -6,6 +6,7 @@ local modBranchConfigurations = shared.require(game.ReplicatedStorage.Library.Br
 local modRemotesManager = shared.require(game.ReplicatedStorage.Library.RemotesManager);
 local modSafehomesLibrary = shared.require(game.ReplicatedStorage.Library.SafehomesLibrary);
 local modGarbageHandler = shared.require(game.ReplicatedStorage.Library.GarbageHandler);
+local modMapLibrary = shared.require(game.ReplicatedStorage.Library.MapLibrary);
 
 local modInteractables = shared.require(game.ReplicatedStorage.Library.Interactables);
 local modDestructibles = shared.require(game.ReplicatedStorage.Entity.Destructibles);
@@ -28,6 +29,15 @@ function SafehomeService.onRequire()
 end
 
 local CHUNK_SIZE = 512;
+
+local function applySeasonColorsToGrassTerrain(grassTerrain: Instance)
+    local worldCore = shared.WorldCore;
+    if worldCore == nil or worldCore.applySeasonColors == nil then
+        return;
+    end
+
+    worldCore:applySeasonColors(grassTerrain);
+end
 
 local function notifySafehomeChunkClaim(chunkVec: Vector2?, isClaimed: boolean)
     local worldCore = shared.WorldCore;
@@ -59,6 +69,7 @@ function SafehomeClass.new(player: Player?, chunkVec: Vector2?)
 
         ChunkVec = resolvedChunkVec;
         ChunkOffset = Vector3.new(resolvedChunkVec.X * CHUNK_SIZE, 0, resolvedChunkVec.Y * CHUNK_SIZE);
+        MapLayerName = nil;
 
         Garbage = modGarbageHandler.new();
 
@@ -95,9 +106,38 @@ function SafehomeClass:GetFolderName(): string
     return "Safehome_Unknown";
 end
 
+function SafehomeClass:GetLayerName(): string?
+    if self.Owner then
+        return `{self.Owner.Name} Safehome`;
+    elseif self.FactionTag then
+        return `{self.FactionTag} Headquarters`;
+    end
+    return nil;
+end
+
+function SafehomeClass:RegisterMapLayer()
+    local layerName = self:GetLayerName();
+    if layerName == nil then return end;
+
+    if self.MapLayerName and self.MapLayerName ~= layerName then
+        modMapLibrary:UnregisterLayer(self.MapLayerName);
+    end
+
+    local layerCFrame = CFrame.new(self.ChunkOffset);
+    local layerSize = Vector3.new(CHUNK_SIZE, CHUNK_SIZE, CHUNK_SIZE);
+    modMapLibrary:RegisterLayer(layerName, layerCFrame, layerSize);
+    self.MapLayerName = layerName;
+end
+
 function SafehomeClass:Destroy()
     Debugger:Warn(`SafehomeClass:Destroy()`);
     notifySafehomeChunkClaim(self.ChunkVec, false);
+
+    if self.MapLayerName then
+        modMapLibrary:UnregisterLayer(self.MapLayerName);
+        self.MapLayerName = nil;
+    end
+
     self.Garbage:Destruct();
     table.clear(self.InteractConfigList);
     table.clear(self.DestructConfigList);
@@ -246,6 +286,9 @@ function SafehomeClass:ChangeMap(mapId: string)
                         if c.Name == "Customizable" then
                             self.CustomizableFolder = c;
                         end
+                        if c.Name == "GrassTerrain" then
+                            applySeasonColorsToGrassTerrain(c);
+                        end
                         self.Garbage:Tag(c);
                         c.Parent = environmentTarget;
                     end
@@ -328,6 +371,8 @@ function SafehomeClass:ChangeMap(mapId: string)
     self:TeleportPlayersToSpawn();
 
     notifySafehomeChunkClaim(self.ChunkVec, true);
+
+    self:RegisterMapLayer();
 
     self.IsLoading = false;
 end

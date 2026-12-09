@@ -37,6 +37,7 @@ function FactionSafehome.loadFactionSafehome(self: any, headquarterData)
 
     local ownerPlayer = game.Players:GetPlayerByUserId(tonumber(factionGroup.Owner));
     local factionColor = Color3.fromHex(factionGroup.Color);
+    workspace:SetAttribute("FactionColor", factionColor);
 
     local activeSafehomeId = factionGroup.SafehomeId or "default";
 
