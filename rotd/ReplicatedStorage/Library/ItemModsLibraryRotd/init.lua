@@ -3,7 +3,7 @@ local library = shared.require(game.ReplicatedStorage.Library.ItemModsLibrary);
 
 local Descriptions={
 	Damage="Add an additional $Damage of premod damage.";
-	FireRate="Increase Fire Rate by $Fire Rate.";
+	FireRate="Increase Fire Rate by $Fire Rate%.";
 	FireRateRpm="Increase Fire Rate by an additional $Fire Rate Rpm.";
 	ReloadSpeed="Decrease Reload Time by $Reload Time.";
 	AmmoCap="Increase Ammo Capacity by an additional $Ammo Capacity of the Magazine Size.";
@@ -15,6 +15,7 @@ local Descriptions={
 local GenericDescs={
 	Damage="Adds <b>Damage</b> based on <b>Premod Damage</b>.";
 	FireRateRpm="Adds <b>Rpm</b> to <b>Fire Rate</b>.";
+	FireRate="Increases <b>Fire Rate</b> by a percentage.";
 	ReloadSpeed="Reduce <b>Reload Time</b> by a percentage.";
 	AmmoCap="Adds <b>Magazine Size</b> to <b>Ammo Capacity</b>.";
 	AmmoMag="Adds bullets to <b>Magazine Size</b>.";
@@ -43,7 +44,7 @@ function library.onRequire()
 		Icon="http://www.roblox.com/asset/?id=3817463645";
 		BaseTier=1;
 		Tier=1;
-		Stackable=true;
+		Stackable=false;
 		Type={"Pistol"};
 		EffectTrigger=library.EffectTrigger.Passive;
 		Module=script.Damage;
@@ -56,17 +57,17 @@ function library.onRequire()
 	library:Add{
 		Id="pistolfireratemod";
 		Name="Pistol Fire Rate";
-		Desc=GenericDescs.FireRateRpm;
+		Desc=GenericDescs.FireRate;
 		Icon="http://www.roblox.com/asset/?id=3817464059";
 		BaseTier=1;
 		Tier=1;
-		Stackable=true;
+		Stackable=false;
 		Type={"Pistol"};
 		EffectTrigger=library.EffectTrigger.Passive;
-		Module=script.FireRateRpm;
+		Module=script.FireRate;
 		Category="Fire Rate Mods";
 		Upgrades={
-			{DataTag="FR"; Name="Rpm"; Syntax="Upgrade Fire Rate"; ValueType="Normal"; MaxLevel=10; BaseCost=6; MaxCost=60; BaseValue=10; MaxValue=100; TweakBonus=10; Scaling=library.ScalingStyle.NaturalCurve; Rate=1.5;};
+			{DataTag="FR"; Name="Fire Rate"; Syntax="Upgrade Fire Rate"; MaxLevel=10; BaseCost=6; MaxCost=60; BaseValue=0.05; MaxValue=0.3; TweakBonus=0.1; Scaling=library.ScalingStyle.NaturalCurve; Rate=1.5;};
 		};
 	}
 
@@ -162,7 +163,7 @@ function library.onRequire()
 		Icon="http://www.roblox.com/asset/?id=3817878750";
 		BaseTier=1;
 		Tier=1;
-		Stackable=true;
+		Stackable=false;
 		Type={"Submachine Gun"};
 		EffectTrigger=library.EffectTrigger.Passive;
 		Module=script.Damage;
@@ -175,17 +176,17 @@ function library.onRequire()
 	library:Add{
 		Id="subfireratemod";
 		Name="Submachine Gun Fire Rate";
-		Desc=GenericDescs.FireRateRpm;
+		Desc=GenericDescs.FireRate;
 		Icon="http://www.roblox.com/asset/?id=3817879408";
 		BaseTier=1;
 		Tier=1;
-		Stackable=true;
+		Stackable=false;
 		Type={"Submachine Gun"};
 		EffectTrigger=library.EffectTrigger.Passive;
-		Module=script.FireRateRpm;
+		Module=script.FireRate;
 		Category="Fire Rate Mods";
 		Upgrades={
-			{DataTag="FR"; Name="Fire Rate"; Syntax="Upgrade Fire Rate"; ValueType="Normal"; MaxLevel=10; BaseCost=8; MaxCost=80; BaseValue=10; MaxValue=200; TweakBonus=10; Scaling=library.ScalingStyle.NaturalCurve; Rate=1.5;};
+			{DataTag="FR"; Name="Fire Rate"; Syntax="Upgrade Fire Rate"; MaxLevel=10; BaseCost=8; MaxCost=80; BaseValue=0.05; MaxValue=0.3; TweakBonus=0.1; Scaling=library.ScalingStyle.NaturalCurve; Rate=1.5;};
 		};
 	}
 
@@ -318,7 +319,7 @@ function library.onRequire()
 		Icon="http://www.roblox.com/asset/?id=3817953044";
 		BaseTier=1;
 		Tier=1;
-		Stackable=true;
+		Stackable=false;
 		Type={"Shotgun"};
 		EffectTrigger=library.EffectTrigger.Passive;
 		Module=script.Damage;
@@ -331,17 +332,17 @@ function library.onRequire()
 	library:Add{
 		Id="shotgunfireratemod";
 		Name="Shotgun Fire Rate";
-		Desc=GenericDescs.FireRateRpm;
+		Desc=GenericDescs.FireRate;
 		Icon="http://www.roblox.com/asset/?id=3817953548";
 		BaseTier=1;
 		Tier=1;
-		Stackable=true;
+		Stackable=false;
 		Type={"Shotgun"};
 		EffectTrigger=library.EffectTrigger.Passive;
-		Module=script.FireRateRpm;
+		Module=script.FireRate;
 		Category="Fire Rate Mods";
 		Upgrades={
-			{DataTag="FR"; Name="Fire Rate"; Syntax="Upgrade Fire Rate"; ValueType="Normal"; MaxLevel=10; BaseCost=8; MaxCost=80; BaseValue=10; MaxValue=100; TweakBonus=10; Scaling=library.ScalingStyle.NaturalCurve; Rate=1.5;};
+			{DataTag="FR"; Name="Fire Rate"; Syntax="Upgrade Fire Rate"; MaxLevel=10; BaseCost=8; MaxCost=80; BaseValue=0.05; MaxValue=0.3; TweakBonus=0.1; Scaling=library.ScalingStyle.NaturalCurve; Rate=1.5;};
 		};
 	}
 
@@ -473,7 +474,7 @@ function library.onRequire()
 		Icon="http://www.roblox.com/asset/?id=3817984835";
 		BaseTier=1;
 		Tier=1;
-		Stackable=true;
+		Stackable=false;
 		Type={"Rifle"};
 		EffectTrigger=library.EffectTrigger.Passive;
 		Module=script.Damage;
@@ -486,17 +487,17 @@ function library.onRequire()
 	library:Add{
 		Id="riflefireratemod";
 		Name="Rifle Fire Rate";
-		Desc=GenericDescs.FireRateRpm;
+		Desc=GenericDescs.FireRate;
 		Icon="http://www.roblox.com/asset/?id=3817985194";
 		BaseTier=1;
 		Tier=1;
-		Stackable=true;
+		Stackable=false;
 		Type={"Rifle"};
 		EffectTrigger=library.EffectTrigger.Passive;
-		Module=script.FireRateRpm;
+		Module=script.FireRate;
 		Category="Fire Rate Mods";
 		Upgrades={
-			{DataTag="FR"; Name="Fire Rate"; Syntax="Upgrade Fire Rate"; ValueType="Normal"; MaxLevel=10; BaseCost=8; MaxCost=80; BaseValue=10; MaxValue=100; TweakBonus=10; Scaling=library.ScalingStyle.NaturalCurve; Rate=1.5;};
+			{DataTag="FR"; Name="Fire Rate"; Syntax="Upgrade Fire Rate"; MaxLevel=10; BaseCost=8; MaxCost=80; BaseValue=0.05; MaxValue=0.3; TweakBonus=0.1; Scaling=library.ScalingStyle.NaturalCurve; Rate=1.5;};
 		};
 	}
 
@@ -611,7 +612,7 @@ function library.onRequire()
 		Icon="http://www.roblox.com/asset/?id=3818018813";
 		BaseTier=1;
 		Tier=1;
-		Stackable=true;
+		Stackable=false;
 		Type={"Sniper"};
 		EffectTrigger=library.EffectTrigger.Passive;
 		Module=script.Damage;
@@ -624,17 +625,17 @@ function library.onRequire()
 	library:Add{
 		Id="sniperfireratemod";
 		Name="Sniper Fire Rate";
-		Desc=GenericDescs.FireRateRpm;
+		Desc=GenericDescs.FireRate;
 		Icon="http://www.roblox.com/asset/?id=3818019324";
 		BaseTier=1;
 		Tier=1;
-		Stackable=true;
+		Stackable=false;
 		Type={"Sniper"};
 		EffectTrigger=library.EffectTrigger.Passive;
-		Module=script.FireRateRpm;
+		Module=script.FireRate;
 		Category="Fire Rate Mods";
 		Upgrades={
-			{DataTag="FR"; Name="Fire Rate"; Syntax="Upgrade Fire Rate"; ValueType="Normal"; MaxLevel=10; BaseCost=8; MaxCost=80; BaseValue=5; MaxValue=50; TweakBonus=10; Scaling=library.ScalingStyle.NaturalCurve; Rate=1.5;};
+			{DataTag="FR"; Name="Fire Rate"; Syntax="Upgrade Fire Rate"; MaxLevel=10; BaseCost=8; MaxCost=80; BaseValue=0.05; MaxValue=0.3; TweakBonus=0.1; Scaling=library.ScalingStyle.NaturalCurve; Rate=1.5;};
 		};
 	}
 
@@ -731,7 +732,7 @@ function library.onRequire()
 		Icon="http://www.roblox.com/asset/?id=6468998591";
 		BaseTier=1;
 		Tier=1;
-		Stackable=true;
+		Stackable=false;
 		Type={"Heavy machine gun"};
 		EffectTrigger=library.EffectTrigger.Passive;
 		Module=script.Damage;
@@ -816,7 +817,7 @@ function library.onRequire()
 		Icon="http://www.roblox.com/asset/?id=3818084053";
 		BaseTier=1;
 		Tier=1;
-		Stackable=true;
+		Stackable=false;
 		Type={"Pyrotechnic"};
 		EffectTrigger=library.EffectTrigger.Passive;
 		Module=script.Damage;
@@ -886,7 +887,7 @@ function library.onRequire()
 		Icon="http://www.roblox.com/asset/?id=3818101661";
 		BaseTier=1;
 		Tier=1;
-		Stackable=true;
+		Stackable=false;
 		Type={"Explosive"};
 		EffectTrigger=library.EffectTrigger.Passive;
 		Module=script.Damage;
@@ -955,7 +956,7 @@ function library.onRequire()
 		Icon="http://www.roblox.com/asset/?id=5525819158";
 		BaseTier=1;
 		Tier=1;
-		Stackable=true;
+		Stackable=false;
 		Type={"Bow"};
 		EffectTrigger=library.EffectTrigger.Passive;
 		Module=script.Damage;

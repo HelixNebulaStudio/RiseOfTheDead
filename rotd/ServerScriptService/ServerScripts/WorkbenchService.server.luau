@@ -19,11 +19,13 @@ local modConfigurations = shared.require(game.ReplicatedStorage.Library.Configur
 local modGlobalVars = shared.require(game.ReplicatedStorage.GlobalVariables);
 local modItemModsLibrary = shared.require(game.ReplicatedStorage.Library.ItemModsLibrary);
 local modAudio = shared.require(game.ReplicatedStorage.Library.Audio);
+local modFormatNumber = shared.require(game.ReplicatedStorage.Library.FormatNumber);
 
 local modProfile = shared.require(game.ServerScriptService.ServerLibrary.Profile);
 local modStorage = shared.require(game.ServerScriptService.ServerLibrary.Storage);
 local modSkillTree = shared.require(game.ServerScriptService.ServerLibrary.SkillTree);
 local modAnalyticsService = shared.require(game.ServerScriptService.ServerLibrary.AnalyticsService);
+local modCombatAnalytics = shared.require(game.ServerScriptService.ServerLibrary.CombatAnalytics);
 
 --==
 
@@ -541,6 +543,9 @@ function remoteModHandler.OnServerInvoke(player, interactPart, action, modifierS
 			local emptyIndex = storageForMod:FindEmptyFor();
 			if emptyIndex then
 				shared.modEventService:ServerInvoke("WorkbenchService_BindModEquip", {ReplicateTo={player}}, modifierStorageItem, storageItem);
+				task.spawn(function()
+					modCombatAnalytics:OnModEquip(player, modifierStorageItem, storageItem);
+				end)
 
 				storageOfModifier:SetIndex(player, modifierSiid, {Id=siid; Index=emptyIndex;});
 				
@@ -550,7 +555,7 @@ function remoteModHandler.OnServerInvoke(player, interactPart, action, modifierS
 				end
 
 				local modifier: ItemModifierInstance? = playerClass.WieldComp:GetOrDefaultItemModifier(modifierSiid);
-				if modifier and equipmentClass and equipmentClass.Enabled == true then
+				if modifier and equipmentClass and equipmentClass.Enabled == true and modifier.Properties.StackConflict == nil then
 					modifier:SetEnabled(true);
 				end
 
@@ -577,6 +582,12 @@ function remoteModHandler.OnServerInvoke(player, interactPart, action, modifierS
 			local emptyIndex = inventory:FindEmptyFor();
 			if emptyIndex then
 				local refreshStorages = storageOfModifier:SetIndex(player, modifierSiid, {Id=inventory.Id; Index=emptyIndex;});
+				if siid then
+					local equipmentStorageItem = shared.modStorage.FindIdFromStorages(siid, player);
+					task.spawn(function()
+						modCombatAnalytics:OnModUnequip(player, modifierStorageItem, equipmentStorageItem);
+					end)
+				end
 				if storageOfModifier:Loop() <= 0 then
 					storageOfModifier:Destroy();
 				else
@@ -589,7 +600,7 @@ function remoteModHandler.OnServerInvoke(player, interactPart, action, modifierS
 				end
 
 				local modifier: ItemModifierInstance? = playerClass.WieldComp:GetOrDefaultItemModifier(modifierSiid);
-				if modifier and (equipmentClass == nil or equipmentClass.Enabled == false) then
+				if modifier then
 					modifier:SetEnabled(false);
 					remoteEquipmentClass:FireClient(player, "setenable", modifierStorageItem.ID, false);
 				end
@@ -1295,6 +1306,7 @@ function remoteDeconstruct.OnServerInvoke(player, interactPart, action, arg)
 			local itemName = itemLib.Name;
 			local values = processData.Values;
 			local customName = processData.ItemName;
+			local rewards = modWorkbenchLibrary.DeconstructRewards;
 			
 			if not inventory:SpaceCheck{{ItemId=itemId; Data={Quantity=1};}} then 
 				return modWorkbenchLibrary.BlueprintReplies.InventoryFull;
@@ -1323,18 +1335,18 @@ function remoteDeconstruct.OnServerInvoke(player, interactPart, action, arg)
 					shared.Notify(player, "You TweakPoints is maxed!", "Negative");
 					
 				else
-					if playerSave:AddStat("TweakPoints", 5) > 0 then
+					if playerSave:AddStat("TweakPoints", rewards.TWEAK_REWARD) > 0 then
 						modAnalyticsService:Source{
 							Player=player;
 							Currency=modAnalyticsService.Currency.TweakPoints;
-							Amount=5;
+							Amount=rewards.TWEAK_REWARD;
 							EndBalance=playerSave:GetStat("TweakPoints");
 							ItemSKU="DeconstructWeapon";
 						};
 
 					end
 					
-					shared.Notify(player, "You recieved 5 Tweak Point from deconstructing a level "..levels.." "..itemName..".", "Reward");
+					shared.Notify(player, `You recieved {rewards.TWEAK_REWARD} Tweak Point from deconstructing a level `..levels.." "..itemName..".", "Reward");
 					
 				end
 			end
@@ -1343,19 +1355,18 @@ function remoteDeconstruct.OnServerInvoke(player, interactPart, action, arg)
 					shared.Notify(player, "You Perks is maxed!", "Negative");
 					
 				else
-					local DECONSTRUCT_WEAPON_PERK_REWARD = 100;
-					if playerSave:AddStat("Perks", DECONSTRUCT_WEAPON_PERK_REWARD) > 0 then
+					if playerSave:AddStat("Perks", rewards.PERK_REWARD) > 0 then
 						modAnalyticsService:Source{
 							Player = player;
 							Currency = modAnalyticsService.Currency.Perks;
-							Amount = DECONSTRUCT_WEAPON_PERK_REWARD;
+							Amount = rewards.PERK_REWARD;
 							EndBalance = playerSave:GetStat("Perks");
 							ItemSKU = "DeconstructWeapon";
 						};
 
 					end
 
-					shared.Notify(player, `You recieved {DECONSTRUCT_WEAPON_PERK_REWARD} Perks from deconstructing a level {levels} {itemName}.`, "Reward");
+					shared.Notify(player, `You recieved {rewards.PERK_REWARD} Perks from deconstructing a level {levels} {itemName}.`, "Reward");
 				end
 				
 				
@@ -1364,20 +1375,19 @@ function remoteDeconstruct.OnServerInvoke(player, interactPart, action, arg)
 					shared.Notify(player, "You Money is maxed!", "Negative");
 					
 				else
-					local DECONSTRUCT_WEAPON_MONEY_REWARD = 5000;
-					if playerSave:AddStat("Money", DECONSTRUCT_WEAPON_MONEY_REWARD) > 0 then
+					if playerSave:AddStat("Money", rewards.MONEY_REWARD) > 0 then
 						modAnalyticsService:Source{
 							Player = player;
 							Currency = modAnalyticsService.Currency.Money;
-							Amount = DECONSTRUCT_WEAPON_MONEY_REWARD;
+							Amount = rewards.MONEY_REWARD;
 							EndBalance = playerSave:GetStat("Money");
 							ItemSKU = "DeconstructWeapon";
 						};
 
-						profile:GuiAction("hint_moneyreward", `<b>+${DECONSTRUCT_WEAPON_MONEY_REWARD}</b> Deconstructed weapon`);
+						profile:GuiAction("hint_moneyreward", `<b>+${rewards.MONEY_REWARD}</b> Deconstructed weapon`);
 					end
 
-					shared.Notify(player, `You recieved ${DECONSTRUCT_WEAPON_MONEY_REWARD} from deconstructing a level {levels} {itemName}.`, "Reward");
+					shared.Notify(player, `You recieved ${modFormatNumber.Beautify(rewards.MONEY_REWARD)} from deconstructing a level {levels} {itemName}.`, "Reward");
 				
 				end
 				
@@ -1388,18 +1398,18 @@ function remoteDeconstruct.OnServerInvoke(player, interactPart, action, arg)
 					shared.Notify(player, "You Money is maxed!", "Negative");
 					
 				else
-					playerSave:AddStat("Money", 25000, true);
-					shared.Notify(player, "You recieved $25'000 from deconstructing a level "..levels.." "..itemName..".", "Reward");
+					playerSave:AddStat("Money", rewards.MONEY_REWARD2, true);
+					shared.Notify(player, `You recieved ${modFormatNumber.Beautify(rewards.MONEY_REWARD2)} from deconstructing a level `..levels.." "..itemName..".", "Reward");
 
 					modAnalyticsService:Source{
 						Player=player;
 						Currency=modAnalyticsService.Currency.Money;
-						Amount=25000;
+						Amount=rewards.MONEY_REWARD2;
 						EndBalance=playerSave:GetStat("Money");
 						ItemSKU="DeconstructWeapon";
 					};
 
-					profile:GuiAction("hint_moneyreward", `<b>+25000</b> Deconstructed weapon`);
+					profile:GuiAction("hint_moneyreward", `<b>+{rewards.MONEY_REWARD2}</b> Deconstructed weapon`);
 
 
 				end

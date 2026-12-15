@@ -460,7 +460,7 @@ function ShopSystem.onRequire()
         local inventory: Storage = gameSave.Inventory;
 
         local battlePassSave = profile.BattlePassSave;
-        local activeId = modBattlePassLibrary.Active;
+        local activeId = battlePassSave:GetCurActive();
 
         local passData = battlePassSave:GetPassData(activeId);
         if passData == nil then

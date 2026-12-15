@@ -90,7 +90,7 @@ return function(event: EventPacket, profile: ProfileRotd, points: number?, reaso
                 return;
             end
 
-            local activeId = modBattlePassLibrary.Active;
+            local activeId = profile.BattlePassSave:GetCurActive();
             if activeId == nil then
                 profile.Cache.StrangeCardPending = false;
                 return;
@@ -153,7 +153,7 @@ return function(event: EventPacket, profile: ProfileRotd, points: number?, reaso
 
     local playPointsStats = profile.Cache.PlayPoints;
     if playPointsStats and points > 1 and math.random(1, 2) == 1 then
-        local activeId = modBattlePassLibrary.Active;
+        local activeId = profile.BattlePassSave:GetCurActive();
         if activeId == nil then return end;
 
         local unixTime = DateTime.now().UnixTimestamp;

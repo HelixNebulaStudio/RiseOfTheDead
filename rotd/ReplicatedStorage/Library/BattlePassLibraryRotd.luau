@@ -36,7 +36,7 @@ end
 
 function library.onRequire()
 	--MARK: ACTIVE EVENT PASS
-	library.Active = "rotd3";
+	library.Active = {"rotd3"; "winterfal26"};
 
 	-- Event pass Token shop
 	-- library.GiftShop = {
@@ -785,6 +785,49 @@ function library.onRequire()
 			});
 		};
 	};
+
+	-- MARK: Winterfal 2026
+	library:Add{
+		Id = "winterfal26";
+		EndUnixTime = 1803772800;
+
+		Title = "Winterfal 2026";
+		Icon = "rbxassetid://125482397634613";
+		Desc = "Unlock the Winterfal 2026 Event Pass to claim more rewards!";
+		-- BpPage = script.BpPages.winterfal26;
+
+		Tree = newTree{
+			leaf(0, {
+				Reward={ItemId="eggnog";};
+			});
+			--
+			leaf(5, {
+				Reward={ItemId="skinpresents";};
+			});
+			leaf(10, {
+				Reward={ItemId="tomeoftweaks";};
+			});
+			leaf(15, {
+				Reward={ItemId="juggernog";};
+			});
+			leaf(20, {
+				Reward={ItemId="skinaurora";};
+			});
+			leaf(25, {
+				Reward={ItemId="tomeoftweaks";};
+			});
+			leaf(30, {
+				Reward={ItemId="santahataurora";};
+			});
+			leaf(25, {
+				Reward={ItemId="colorcustom";};
+			});
+			leaf(30, {
+				Reward={ItemId="hardhatsanta";};
+			});
+		};
+	};
+
 
 	library.init();
 end

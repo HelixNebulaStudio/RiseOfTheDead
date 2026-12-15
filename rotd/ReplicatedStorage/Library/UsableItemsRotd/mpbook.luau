@@ -13,7 +13,7 @@ function UsablePreset:ServerUse(player, inputStorageItem)
 	if storageItem == nil or storage == nil then return end;
 
 	local modBattlePassLibrary = shared.require(game.ReplicatedStorage.Library.BattlePassLibrary);
-	local activeId = modBattlePassLibrary.Active;
+	local activeId = profile.BattlePassSave:GetCurActive();
 	if activeId == nil then
 		shared.Notify(player, "No active event pass available.", "Negative");
 		return;

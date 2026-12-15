@@ -7,6 +7,7 @@ local modColorsLibrary = shared.require(game.ReplicatedStorage.Library.ColorsLib
 local modSkinsLibrary = shared.require(game.ReplicatedStorage.Library.SkinsLibrary);
 local modItemUnlockablesLibrary = shared.require(game.ReplicatedStorage.Library.ItemUnlockablesLibrary);
 local modItemSkinsLibrary = shared.require(game.ReplicatedStorage.Library.ItemSkinsLibrary);
+local modCustomizationData = shared.require(game.ReplicatedStorage.Library.CustomizationData);
 local modClientGuis = shared.require(game.ReplicatedStorage.PlayerScripts.ClientGuis);
 
 local UsablePreset = shared.require(game.ReplicatedStorage.Library.UsableItems.UsablePreset).new();
@@ -21,26 +22,41 @@ end
 --== MARK: Server
 if RunService:IsClient() then return UsablePreset; end;
 
-function UsablePreset.HasSkinPermanent(storageItem, skinId)
+function UsablePreset.HasSkinPermanent(storageItem, skinId, skinColor)
 	local unlockedSkins = storageItem:GetValues("Skins") or {};
 
-	return table.find(unlockedSkins, skinId) ~= nil;
+	local skinIdColor = `{skinId}{skinColor and "#"..skinColor or ""}`;
+	return table.find(unlockedSkins, skinIdColor) ~= nil;
 end
 
-function UsablePreset.AddSkinPermanent(storageItem, skinId)
+function UsablePreset.AddSkinPermanent(storageItem, skinId, skinColor)
 	local unlockedSkins = storageItem:GetValues("Skins") or {};
 
-	if table.find(unlockedSkins, skinId) == nil then
-		table.insert(unlockedSkins, skinId);
+	local skinIdColor = `{skinId}{skinColor and "#"..skinColor or ""}`;
+	if table.find(unlockedSkins, skinIdColor) == nil then
+		table.insert(unlockedSkins, skinIdColor);
 	end
 
 	for a=1, #unlockedSkins do
-		unlockedSkins[a] = tostring(unlockedSkins[a])
+		unlockedSkins[a] = tostring(unlockedSkins[a]);
 	end
 
-	storageItem:SetValues("ActiveSkin", skinId);
+	storageItem:SetValues("ActiveSkin", skinIdColor);
 	storageItem:SetValues("Skins", unlockedSkins);
-	storageItem:Sync({"ActiveSkin"; "Skins"});
+
+	if skinColor ~= nil then
+		local serialized = storageItem:GetValues("_Customs");
+		if serialized then
+			local designPacket = modCustomizationData.Deserialize(serialized);
+			local allPlan = designPacket.Plans["[All]"];
+			if allPlan then
+				allPlan.Color = nil;
+				storageItem:SetValues("_Customs", modCustomizationData.Serialize(designPacket.Plans, designPacket.Layers));
+			end
+		end
+	end
+
+	storageItem:Sync({"ActiveSkin"; "Skins"; "_Customs";});
 end
 
 function UsablePreset:ServerUse(player, storageItem, packet)
@@ -92,12 +108,15 @@ function UsablePreset:ServerUse(player, storageItem, packet)
 		return returnPacket;
 	end
 
-	if self.HasSkinPermanent(targetStorageItem, permLib.Id) then
+	local skinColor = skinPermStorageItem:GetValues("Color");
+	local skinId = permLib.Id;
+
+	if self.HasSkinPermanent(targetStorageItem, skinId, skinColor) then
 		returnPacket.Success = false;
 		returnPacket.FailMsg = "Skin is already unlocked on item.";
 		return returnPacket;
 	end
-	self.AddSkinPermanent(targetStorageItem, permLib.Id);
+	self.AddSkinPermanent(targetStorageItem, skinId, skinColor);
 
 	
 	task.spawn(function()
@@ -112,7 +131,7 @@ function UsablePreset:ServerUse(player, storageItem, packet)
 
 	returnPacket.Success = true;
 	storage:Remove(skinPermStorageItem.ID, 1);
-	shared.Notify(player, `{skinPermItemLib.Name} has been applied to your {targetStorageItem.Library.Name}.`, "Reward");
+	shared.Notify(player, `{skinPermItemLib.Name}{skinColor and "#"..skinColor or ""} has been applied to your {targetStorageItem.Library.Name}.`, "Reward");
 	
 	return returnPacket;
 end

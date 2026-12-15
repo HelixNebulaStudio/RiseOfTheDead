@@ -200,6 +200,7 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 
                                             if rPacket.ReplyCode == 1 then
                                                 statusLabel.Text = "Purchased!";
+												window:Update();
 
                                             elseif rPacket.ReplyCode == 2 then
                                                 statusLabel.Text = "Not enough Gold!";

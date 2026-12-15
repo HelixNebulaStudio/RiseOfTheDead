@@ -1181,7 +1181,7 @@ MissionLibrary.New{
 	FactionRewards = {
 		{Type="Resource"; Id="Food"; Value=30;};
 		{Type="Score"; Value=1;};
-		{Type="Money"; Value=8000;};
+		{Type="Money"; Value=6000;};
 		{Type="SetFlag"; FlagKey="DistUnlocked_juggernog"; NewValue=true; Desc="Unlock Juggernog Distribution"};
 	};
 	FactionSuccessCriteria = {
@@ -2143,7 +2143,7 @@ MissionLibrary.New{
 	FactionRewards = {
 		{Type="Resource"; Id="Comfort"; Value=60;};
 		{Type="Score"; Value=1;};
-		{Type="Money"; Value=7500;};
+		{Type="Money"; Value=5500;};
 	};
 	FactionSuccessCriteria = {
 		SuccessfulAgents=1;
@@ -2176,7 +2176,7 @@ MissionLibrary.New{
 	FactionRewards = {
 		{Type="Resource"; Id="Ammo"; Value=60;};
 		{Type="Score"; Value=1;};
-		{Type="Money"; Value=4500;};
+		{Type="Money"; Value=3500;};
 		{Type="SetFlag"; FlagKey="DistUnlocked_ammobox"; NewValue=true; Desc="Unlock Ammobox Distribution"};
 	};
 	FactionSuccessCriteria = {
@@ -2587,7 +2587,7 @@ MissionLibrary.New{
 		{Type="Resource"; Id="Food"; Value=30;};
 		{Type="Resource"; Id="Material"; Value=30;};
 		{Type="Score"; Value=10;};
-		{Type="Money"; Value=12000;};
+		{Type="Money"; Value=8000;};
 	};
 	FactionSuccessCriteria = {
 		SuccessfulAgents = 4;

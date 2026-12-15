@@ -11,6 +11,14 @@ local WorkbenchClass = {};
 
 function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: InterfaceWindow)
 	local modData = shared.require(localPlayer:WaitForChild("DataModule"));
+	local rewards = modWorkbenchLibrary.DeconstructRewards;
+
+	local rewardsLabels = {
+		`Level 5+ : ${interface.beautifyNumber(rewards.MONEY_REWARD)}`;
+		`Level 10+ : ${interface.beautifyNumber(rewards.MONEY_REWARD2)}`;
+		`Level 15+ : {rewards.PERK_REWARD} Perks`;
+		`Level 20 : {rewards.TWEAK_REWARD} Tweak Point`;
+	};
 
 	local binds = workbenchWindow.Binds;
 
@@ -34,12 +42,17 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 		local deconstructButton = buttonFrame:WaitForChild("DeconstructButton");
 		
 		local rewardLabels = outcomeList:GetChildren();
-		for a=#rewardLabels, 1, -1 do if not rewardLabels[a]:IsA("TextLabel") then table.remove(rewardLabels, a) end; end;
+		for a=#rewardLabels, 1, -1 do 
+			if not rewardLabels[a]:IsA("TextLabel") then 
+				table.remove(rewardLabels, a) 
+			end; 
+		end;
 		
 		local levels = storageItem.Values and storageItem.Values.L or 0;
 		local rTier = math.floor(levels/5);
 		
 		for a=1, #rewardLabels do
+			rewardLabels[a].Text = rewardsLabels[a];
 			rewardLabels[a].TextColor3 = rTier > rewardLabels[a].LayoutOrder and Color3.fromRGB(147, 255, 135) or Color3.fromRGB(255, 108, 103);
 		end
 		

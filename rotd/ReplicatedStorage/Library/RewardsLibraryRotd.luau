@@ -487,6 +487,35 @@ function library.onRequire()
 		};
 	};
 
+	library:Add{
+		Id="winterfal26";
+		CollectionName = "Winterfal 2026";
+		Rewards={
+			{ItemId="skinpresents"; Tier=1; Quantity=1; Chance=1;};
+			{ItemId="skinaurora"; Tier=1; Quantity=1; Chance=1;};
+			{ItemId="greavesandsabatonshardware"; Tier=1; Quantity=1; Chance=1;};
+			{ItemId="portableautoturretaurora"; Tier=1; Quantity=1; Chance=1;};
+			{ItemId="hardhatsanta"; Tier=1; Quantity=1; Chance=1;};
+			{ItemId="balaclavagingerbread"; Tier=1; Quantity=1; Chance=1;};
+			
+			{ItemId="knightshelmetpermafrost"; Tier=2; Quantity=1; Chance=1/6;};
+			{ItemId="ammopouchaurora"; Tier=2; Quantity=1; Chance=1/6;};
+			{ItemId="eodvestdiamonds"; Tier=2; Quantity=1; Chance=1/6;};
+			{ItemId="mercskneepadspigiron"; Tier=2; Quantity=1; Chance=1/6;};
+
+			{ItemId="survivorsbackpackaurora"; Tier=3; Quantity=1; Chance=1/20;};
+			{ItemId="tirearmorpigiron"; Tier=3; Quantity=1; Chance=1/20;};
+			{ItemId="eodvesthardware"; Tier=3; Quantity=1; Chance=1/20;};
+			
+			{ItemId="nekrostrenchpermafrost"; Tier=4; Quantity=1; Chance=1/100;};
+			{ItemId="highvisjacketsanta"; Tier=4; Quantity=1; Chance=1/100;};
+
+			{ItemId="nekrostrenchgingerbread"; Tier=5; Quantity=1; Chance=1/1000;};
+		};
+	};
+
+	
+
 	--MARK: Offerings
 	library:Add{
 		Id = "crimsonofferings";
@@ -506,6 +535,7 @@ function library.onRequire()
 			-- 3
 			{ItemId="rusty48blaze"; Quantity=1; Chance=1/4; Tier=3;};
 			{ItemId="gasmaskunionjack"; Quantity=1; Chance=1/4; Tier=3;};
+			{ItemId="dufflebagstreetart"; Quantity=1; Chance=1/4; Tier=3;};
 
 			-- 4
 			{ItemId="nekrostrenchblaze"; Quantity=1; Chance=1/8; Tier=4;};
@@ -530,7 +560,7 @@ function library.onRequire()
 			{ItemId = "prisonpantsblue"; Quantity = 1; Chance = 1/2; Tier=2;};
 
 			-- 3
-			{ItemId = "dufflebagstreetart"; Quantity = 1; Chance = 1/4; Tier=3;};
+			{ItemId = "eodvestblue"; Quantity = 1; Chance = 1/4; Tier=3;};
 			{ItemId = "dufflebagarticscape"; Quantity = 1; Chance = 1/4; Tier=3;};
 			{ItemId = "pouchvestwhite"; Quantity = 1; Chance = 1/4; Tier=3;};
 
@@ -538,7 +568,7 @@ function library.onRequire()
 			{ItemId = "scraparmorbiox"; Quantity = 1; Chance = 1/8; Tier=4;};
 
 			-- 5
-			{ItemId = "tophatgold"; Quantity = 1; Chance = 1/16; Tier=5;};
+			{ItemId = "cowboyhatbluetrim"; Quantity = 1; Chance = 1/16; Tier=5;};
 		};
 	};
 	library:Add{
@@ -1134,6 +1164,8 @@ function library.onRequire()
 
 			{Index=2; ItemId="militarygloves"; Recyclable=true; Chance=weaponBpChance;};
 			{Index=2; ItemId="skateboard"; Recyclable=true; Chance=1;};
+			{Index=2; ItemId="pointguardbulwark"; Recyclable=true; Chance=7/10;};
+			
 		};
 	};
 
@@ -1506,6 +1538,7 @@ function library.onRequire()
 		Id="lootTier2";
 		Name="Tier 2 Environment Loot";
 		Rewards={
+			{ItemId="colorcustom"; Quantity=1; Chance=1;};
 			{ItemId="lantern"; Quantity=1; Chance=1;};
 
 			{ItemId="zricerahornbp"; Quantity=1; Chance=1;};

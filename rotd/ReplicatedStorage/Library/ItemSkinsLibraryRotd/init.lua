@@ -369,6 +369,22 @@ function modItemSkinsLibrary.onRequire()
         };
         TemplateInstance=true;
     };
+
+    modItemSkinsLibrary:Add{
+        Id = "skinpresents";
+        Type = modItemSkinsLibrary.SkinType.Pattern;
+        
+        Name = "Presents";
+        Icon = "rbxassetid://136781124296784";
+    
+        Patterns = {
+            {Id="v1"; Name="Colored 1"; Image="rbxassetid://78593716184550"; NormalTex="rbxassetid://94208599277988"; RoughText="rbxassetid://118430866011053"; };
+            {Id="v2"; Name="Greyscaled 1"; Image="rbxassetid://86983188339732"; NormalTex="rbxassetid://94208599277988"; RoughText="rbxassetid://118430866011053"; };
+            {Id="v3"; Name="Colored 2"; Image="rbxassetid://97106473760109"; NormalTex="rbxassetid://105929201289392"; RoughText="rbxassetid://104793810946285"; };
+            {Id="v4"; Name="Greyscaled 2"; Image="rbxassetid://72097314912155"; NormalTex="rbxassetid://105929201289392"; RoughText="rbxassetid://104793810946285"; };
+        };
+        TemplateInstance=true;
+    }
     
     --== MARK: Animated Patterns;
     modItemSkinsLibrary:Add{
@@ -606,6 +622,27 @@ function modItemSkinsLibrary.onRequire()
 
         PatternPreset={
             TextureAnimationId="HueShift";
+        };
+    };
+
+    modItemSkinsLibrary:Add{
+        Id="skinaurora";
+        Type=modItemSkinsLibrary.SkinType.Pattern;
+
+        Name="Aurora";
+        Icon="rbxassetid://126211195830677";
+        Rare=true;
+    
+        EmissiveTint=true;
+        Patterns={
+            {Id="v1"; Name="Variant 1"; Image="rbxassetid://84197274059732"; Decal=true; };
+        };
+        TemplateInstance=true;
+
+        PatternPreset={
+            TextureAnimationId="AnimSprite";
+            AnimSpriteSheetSize = nil;
+            AnimFrameRate = 8;
         };
     };
 

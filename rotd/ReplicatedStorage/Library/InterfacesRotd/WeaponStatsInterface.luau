@@ -94,7 +94,7 @@ local statTemplates = {
 		--};
 		{Key="CritChance"; Text="<b>Crit Chance:</b>    $stat"; Type="percent2dp"};
 		
-		{Key="Rpm"; Text="<b>Fire Rate:</b>    $stat RPM"; Type="1dp"};
+		{Key="Rpm"; Text="<b>Fire Rate:</b>    $stat RPM"; Type="2dp"};
 		{Key="ReloadTime"; Text="<b>Reload Time:</b>    $stats"; Type="3dp"};
 		{Key="AmmoLimit"; Text="<b>Magazine Size:</b>    $stat"; Type="int"};
 		{Key="MaxAmmoLimit"; Text="<b>Ammo Capacity:</b>    $stat"; Type="int"};
@@ -585,7 +585,7 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
                     or valueType == "3dp" and modFormatNumber.Beautify(math.ceil(rawValue*1000)/1000, true)
                     or valueType == "2dp" and modFormatNumber.Beautify(math.ceil(rawValue*100)/100, true)
                     or valueType == "1dp" and modFormatNumber.Beautify(math.ceil(rawValue*10)/10, true)
-                    or valueType == "Rpm" and modFormatNumber.Beautify(math.ceil(60/rawValue*100)/100)
+                    --or valueType == "Rpm" and modFormatNumber.Beautify(math.ceil(60/rawValue*100)/100)
                     or valueType == "percent" and `{math.floor(rawValue*100)}%`
                     or valueType == "percent2dp" and `{math.floor(rawValue*1000)/10}%`
                     or valueType == "trigger" and triggerModes[rawValue]
@@ -674,9 +674,10 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
             if newShortHandLabel then
                 local strVal = statValue;
                 if type(statValue) ~= "table" then
-                    if info.Type == "Rpm" then
-                        strVal = modFormatNumber.Beautify(math.ceil(60/statValue))
-                    elseif info.Type == "int"
+                    -- if info.Type == "Rpm" then
+                    --     strVal = modFormatNumber.Beautify(math.ceil(60/statValue))
+                    -- else
+                    if info.Type == "int"
                         or info.Type == "1dp"
                         or info.Type == "2dp"
                         or info.Type == "3dp"

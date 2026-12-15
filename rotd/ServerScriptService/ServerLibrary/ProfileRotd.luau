@@ -4,6 +4,7 @@ local modGlobalVars = shared.require(game.ReplicatedStorage.GlobalVariables);
 local modBranchConfigurations = shared.require(game.ReplicatedStorage.Library.BranchConfigurations);
 local modRemotesManager = shared.require(game.ReplicatedStorage.Library.RemotesManager);
 local modColorPicker = shared.require(game.ReplicatedStorage.Library.UI.ColorPicker);
+local modBattlePassLibrary = shared.require(game.ReplicatedStorage.Library.BattlePassLibrary);
 
 local modProfile = shared.require(game.ServerScriptService.ServerLibrary.Profile);
 local modTraderProfile = shared.require(game.ServerScriptService.ServerLibrary.TraderProfile);
@@ -21,7 +22,9 @@ shared.coreBind(modProfile, "_new", function(profile: ProfileRotd, profileMeta: 
     profile.Trader = modTraderProfile.new(player);
 
     profile.Safehome = modSafehomeData.new(player); profile.Safehome:Init();
-    profile.BattlePassSave = modBattlePassSave.new(player, profile, function() profile:Sync("BattlePassSave"); end);
+    profile.BattlePassSave = modBattlePassSave.new(player, profile, function() 
+		profile:Sync("BattlePassSave");
+	end);
     
     profile.NpcTaskData = modNpcTaskData.new(player);
     
@@ -101,6 +104,10 @@ shared.coreBind(modProfile, "_sync", function(profile: ProfileRotd, hierarchyKey
     if hierarchyKey == nil then
 		if profile.Trader then
 			profile.Trader:SyncGold();
+		end
+		local activePasses = modBattlePassLibrary.Active;
+		if profile.BattlePassSave and activePasses and #activePasses > 0 then
+			profile:Sync("BattlePassSave");
 		end
     end
 end)

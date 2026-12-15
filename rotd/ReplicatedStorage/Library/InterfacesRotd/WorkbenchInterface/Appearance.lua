@@ -13,6 +13,8 @@ local modSkinsLibrary = shared.require(game.ReplicatedStorage.Library.SkinsLibra
 local modItemUnlockablesLibrary = shared.require(game.ReplicatedStorage.Library.ItemUnlockablesLibrary);
 local modGoldShopLibrary = shared.require(game.ReplicatedStorage.Library.GoldShopLibrary);
 local modClientGuis = shared.require(game.ReplicatedStorage.PlayerScripts.ClientGuis);
+local modStrings = shared.require(game.ReplicatedStorage.Library.Util.Strings);
+local modCustomizationData = shared.require(game.ReplicatedStorage.Library.CustomizationData);
 
 local selectedColor3 = Color3.fromRGB(163, 255, 130);
 
@@ -129,14 +131,22 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 				local refreshButtonFuncs = {};
 				
 				local unlockableData = itemValues.Skins or {};
+				local unlockableIds = {};
+				for _, skinId in pairs(unlockableData) do
+					local baseSkinId = skinId;
+					if modStrings.getHexSuffix(baseSkinId) then
+						baseSkinId = string.gsub(baseSkinId, "%s*#%x+$", "");
+					end
+					unlockableIds[baseSkinId] = true;
+				end
 				local chargesData = modData.Profile and modData.Profile.ItemUnlockables[itemId] or {};
 				for b=1, #itemUnlockables do
 					local unlockItemLib = itemUnlockables[b];
 					
-					local isUnlocked = table.find(unlockableData, unlockItemLib.Id);
+					local isUnlocked = unlockableIds[unlockItemLib.Id];
 					if unlockItemLib.Name == "Default" or unlockItemLib.Unlocked == true then
 						isUnlocked = true;
-					elseif typeof(unlockItemLib.Unlocked) == "string" and table.find(unlockableData, unlockItemLib.Unlocked) then
+					elseif typeof(unlockItemLib.Unlocked) == "string" and unlockableIds[unlockItemLib.Unlocked] then
 						isUnlocked = true;
 					end
 					
@@ -311,7 +321,16 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 											local prefab = itemDisplay.DisplayModels[a].Prefab;
 
 											for _, obj in pairs(prefab:GetChildren()) do
-												modItemUnlockablesLibrary.UpdateSkin(obj, itemValues.ActiveSkin);
+												local plan = modCustomizationData.newCustomizationPlan();
+												plan.BaseSkin = itemValues.ActiveSkin;
+												if obj:IsA("BasePart") then
+													plan:ApplyAccessory(obj);
+												else
+													for _, part in pairs(obj:GetDescendants()) do
+														if not part:IsA("BasePart") then continue end;
+														plan:ApplyAccessory(part);
+													end
+												end
 											end
 										end
 									end);

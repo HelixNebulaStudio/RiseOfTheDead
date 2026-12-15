@@ -839,8 +839,9 @@ function SpecialEventPackage.onRequire()
 
             shared.modStorage.consumeList(itemsList);
 
-            profile.BattlePassSave:AddLevel(modBattlePassLibrary.Active, 1);
-            activeSave:AwardAchievement(modBattlePassLibrary.Active);
+            local activeId = profile.BattlePassSave:GetCurActive();
+            profile.BattlePassSave:AddLevel(activeId, 1);
+            activeSave:AwardAchievement(activeId);
             profile:RefreshPlayerTitle();
 
             rPacket.Success = true;

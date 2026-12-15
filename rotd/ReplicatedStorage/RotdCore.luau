@@ -10,7 +10,7 @@ local random = Random.new();
 local modGlobalVars = shared.require(game.ReplicatedStorage.GlobalVariables);
 modGlobalVars.DevVersion="3.1.x";
 modGlobalVars.GameVersion = "3.1";
-modGlobalVars.GameBuild = "10";
+modGlobalVars.GameBuild = "11";
 modGlobalVars.ModeVerLabel = `$Fps fps\t$UpTime\tRotd $GameVersion $BranchName $IsMobile`;
 
 --==
@@ -70,6 +70,7 @@ if RunService:IsServer() then
     modServerManager = shared.require(game.ServerScriptService.ServerLibrary.ServerManager);
     modLeaderboardService = shared.require(game.ReplicatedStorage.Library.LeaderboardService);
     modLiveLoggingService = shared.require(game.ServerScriptService.ServerLibrary.LiveLoggingServiceRotd);
+    modCombatAnalytics = shared.require(game.ServerScriptService.ServerLibrary.CombatAnalytics);
 
     
     modAnalyticsService:InitCurrencies{

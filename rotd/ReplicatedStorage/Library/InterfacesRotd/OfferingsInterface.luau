@@ -75,9 +75,9 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
     });
     local acceptButtonObjButton = acceptButtonObj.Button;
     acceptButtonObjButton.Visible = false;
-    acceptButtonObjButton.AnchorPoint = Vector2.new(0.5, 0);
-    acceptButtonObjButton.Position = UDim2.new(0.5, 0, 1, 60);
-    acceptButtonObjButton.Size = UDim2.new(1, 0, 0, 30);
+    acceptButtonObjButton.AnchorPoint = Vector2.new(0, 0);
+    acceptButtonObjButton.Position = UDim2.new(0.5, 5, 1, 60);
+    acceptButtonObjButton.Size = UDim2.new(0.6, -5, 0, 30);
     acceptButtonObjButton.Parent = mainFrame;
     local denyButtonObj = modComponents.CreateHoldDownButton(interface, {
         Name = "DenyButton";
@@ -86,9 +86,9 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
     });
     local denyButtonObjButton = denyButtonObj.Button;
     denyButtonObjButton.Visible = false;
-    denyButtonObjButton.AnchorPoint = Vector2.new(0.5, 0);
-    denyButtonObjButton.Position = UDim2.new(0.5, 0, 1, 95);
-    denyButtonObjButton.Size = UDim2.new(1, 0, 0, 30);
+    denyButtonObjButton.AnchorPoint = Vector2.new(1, 0);
+    denyButtonObjButton.Position = UDim2.new(0.5, -5, 1, 60);
+    denyButtonObjButton.Size = UDim2.new(0.6, -5, 0, 30);
     denyButtonObjButton.Parent = mainFrame;
 
 
@@ -277,7 +277,6 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
                         binds.RemoteInvoke("offeringssync", storageItem, storageItem.ID);
                     end
                 end
-                Debugger:StudioLog(`EndRefresh loop`);
             end)
         end)
         tween:Play();

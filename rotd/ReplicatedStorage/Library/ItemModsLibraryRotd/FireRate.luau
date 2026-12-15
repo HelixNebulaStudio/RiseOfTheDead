@@ -7,6 +7,8 @@ local modifierPackage = {
 	
 	Tags = {};
 	Binds = {};
+
+	Priority = 0.9;
 };
 --==
 
@@ -20,7 +22,7 @@ function modifierPackage.Update(modifier: ItemModifierInstance)
 		value = value + tweakVal;
 	end
 
-	modifier.SumValues.FireRate = value;
+	modifier.ProductValues.Rpm = 1 + value;
 end
 
 return modifierPackage;

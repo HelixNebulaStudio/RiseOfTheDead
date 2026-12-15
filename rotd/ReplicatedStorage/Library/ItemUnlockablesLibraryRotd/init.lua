@@ -88,6 +88,18 @@ function library.onRequire()
 		};
 	};
 
+	library:Add{
+		Id="ammopouchaurora";
+		ItemId="ammopouch";
+		Name="Aurora";
+		DefaultPackage=true;
+
+		SurfaceAppearance={
+			ColorMap="rbxassetid://117503278205322";
+		};
+		SurfaceAppearanceParent=script;
+	};
+
 
 	--== MARK: apron
 	library:Add{
@@ -169,6 +181,17 @@ function library.onRequire()
 		};
 		SurfaceAppearanceParent=script;
 	};
+
+	library:Add{
+		Id="balaclavagingerbread";
+		ItemId="balaclava";
+		Name="Gingerbread";
+		SurfaceAppearance={
+			ColorMap="rbxassetid://137242489869194";
+		};
+		SurfaceAppearanceParent=script;
+	};
+
 
 	--== MARK: brownbelt
 	library:Add{
@@ -374,6 +397,16 @@ function library.onRequire()
 		Name="Treasures";
 		SurfaceAppearance={
 			ColorMap="rbxassetid://131044384036827";
+		};
+		SurfaceAppearanceParent=script;
+	};
+
+	library:Add{
+		Id="cowboyhatbluetrim";
+		ItemId="cowboyhat";
+		Name="Blue Trim";
+		SurfaceAppearance={
+			ColorMap="rbxassetid://129968498030326";
 		};
 		SurfaceAppearanceParent=script;
 	};
@@ -625,6 +658,50 @@ function library.onRequire()
 		SurfaceAppearanceParent=script;
 	};
 
+	--== MARK: eodvest
+	library:Add{
+		Id="eodvest";
+		ItemId="eodvest";
+		Name="Default";
+		DefaultPackage=true;
+
+		SurfaceAppearance={
+			ColorMap="rbxassetid://76579720600211";
+		};
+		SurfaceAppearanceParent=script;
+	};
+
+	library:Add{
+		Id="eodvestblue";
+		ItemId="eodvest";
+		Name="Blue";
+		SurfaceAppearance={
+			ColorMap="rbxassetid://101351917250908";
+		};
+		SurfaceAppearanceParent=script;
+	};
+
+	library:Add{
+		Id="eodvestdiamonds";
+		ItemId="eodvest";
+		Name="Diamonds";
+		SurfaceAppearance={
+			ColorMap="rbxassetid://89317735024670";
+		};
+		SurfaceAppearanceParent=script;
+	};
+
+	library:Add{
+		Id="eodvesthardware";
+		ItemId="eodvest";
+		Name="Hardware";
+		SurfaceAppearance={
+			ColorMap="rbxassetid://87394040861024";
+		};
+		SurfaceAppearanceParent=script;
+	};
+	
+
 	--== MARK: fedora
 	library:Add{
 		Id="fedora";
@@ -796,6 +873,18 @@ function library.onRequire()
 		SurfaceAppearanceParent = script;
 	};
 
+	library:Add{
+		Id = "greavesandsabatonshardware";
+		ItemId = "greavesandsabatons";
+		Name = "Hardware";
+		DefaultPackage = true;
+
+		SurfaceAppearance = {
+			ColorMap="rbxassetid://136190774448363";
+		};
+		SurfaceAppearanceParent = script;
+	};
+
 
 	--== MARK: greytshirt
 	library:Add{
@@ -903,6 +992,17 @@ function library.onRequire()
 		};
 		SurfaceAppearanceParent=script;
 	};
+	
+	library:Add{
+		Id="hardhatsanta";
+		ItemId="hardhat";
+		Name="Santa";
+		SurfaceAppearance={
+			ColorMap="rbxassetid://134881411965439";
+		};
+		SurfaceAppearanceParent=script;
+	};
+
 
 	--== MARK: highvisjacket
 	library:Add{
@@ -973,7 +1073,16 @@ function library.onRequire()
 		SurfaceAppearanceParent=script;
 	};
 
-	
+	library:Add{
+		Id="highvisjacketsanta";
+		ItemId="highvisjacket";
+		Name="Santa";
+		SurfaceAppearance={
+			ColorMap="rbxassetid://124611569537792";
+		};
+		SurfaceAppearanceParent=script;
+	};
+
 
 	--== MARK: inflatablebuoy
 	library:Add{
@@ -1160,6 +1269,19 @@ function library.onRequire()
 	};
 
 
+	library:Add{
+		Id = "knightshelmetpermafrost";
+		ItemId = "knightshelmet";
+		Name = "Permafrost";
+		DefaultPackage = true;
+
+		SurfaceAppearance = {
+			ColorMap="rbxassetid://92975487141802";
+		};
+		SurfaceAppearanceParent = script;
+	};
+
+	
 	--== MARK: maraudersmask
 	library:Add{
 		Id="maraudersmask";
@@ -1265,6 +1387,17 @@ function library.onRequire()
 		};
 		SurfaceAppearanceParent=script;
 	};
+
+	library:Add{
+		Id="mercskneepadspigiron";
+		ItemId="mercskneepads";
+		Name="Pig Iron";
+		SurfaceAppearance={
+			ColorMap="rbxassetid://103560080609950";
+		};
+		SurfaceAppearanceParent=script;
+	};
+	
 
 	--== MARK: militaryboots
 	library:Add{
@@ -1424,6 +1557,20 @@ function library.onRequire()
 	};
 
 	library:Add{
+		Id="nekrostrenchpermafrost";
+		ItemId="nekrostrench";
+		Name="Permafrost";
+		DefaultPackage=true;
+		
+		SurfaceAppearance={
+			ColorMap="rbxassetid://134841846350664";
+		};
+		SurfaceAppearanceParent=script;
+	};
+
+
+
+	library:Add{
 		Id="nekrostrenchdarkcarbon";
 		ItemId="nekrostrench";
 		Icon="rbxassetid://";
@@ -1448,6 +1595,20 @@ function library.onRequire()
 		SurfaceAppearanceParent=script;
 	};
 	
+	library:Add{
+		Id="nekrostrenchgingerbread";
+		ItemId="nekrostrench";
+		Name="Gingerbread";
+		DefaultPackage=true;
+		
+		SurfaceAppearance={
+			ColorMap="rbxassetid://133403825816868";
+		};
+		SurfaceAppearanceParent=script;
+
+		BaseColorPalette=true;
+	};
+
 	--== MARK: nvg
 	library:Add{
 		Id="nvg";
@@ -1660,6 +1821,18 @@ function library.onRequire()
 		};
 		SurfaceAppearanceParent=script;
 	};
+	
+	library:Add{
+		Id="portableautoturretaurora";
+		ItemId="portableautoturret";
+		Name="Aurora";
+		DefaultPackage=true;
+
+		SurfaceAppearance={
+			ColorMap="rbxassetid://115110423843915";
+		};
+		SurfaceAppearanceParent=script;
+	};
 
 
 	--MARK: pouchvest
@@ -1828,6 +2001,18 @@ function library.onRequire()
 		SurfaceAppearanceParent=script;
 	};
 
+	library:Add{
+		Id="santahataurora";
+		ItemId="santahat";
+		Name="Aurora";
+		DefaultPackage=true;
+
+		SurfaceAppearance={
+			ColorMap="rbxassetid://109481489813481";
+		};
+		SurfaceAppearanceParent=script;
+	};
+
 
 
 	--== MARK: skateboard
@@ -1940,9 +2125,10 @@ function library.onRequire()
 		Name="Default";
 		DefaultPackage=true;
 		
-		Textures={
-			["Handle"]="rbxassetid://8948195578";
+		SurfaceAppearance={
+			ColorMap="rbxassetid://8948195578";
 		};
+		SurfaceAppearanceParent=script;
 	};
 
 	library:Add{
@@ -1950,20 +2136,34 @@ function library.onRequire()
 		Icon="rbxassetid://8948315976"; -- unlockable item does not exist;
 		ItemId="survivorsbackpack";
 		Name="Galaxy";
-		Textures={
-			["Handle"]="rbxassetid://8948365095";
+
+		SurfaceAppearance={
+			ColorMap="rbxassetid://86862871133316";
 		};
+		SurfaceAppearanceParent=script;
 	};
 
 	library:Add{
 		Id="survivorsbackpackstreetart";
 		ItemId="survivorsbackpack";
 		Name="Street Art";
-		Textures={
-			["Handle"]="rbxassetid://17291375801";
+
+		SurfaceAppearance={
+			ColorMap="rbxassetid://17291375801";
 		};
+		SurfaceAppearanceParent=script;
 	};
 
+	library:Add{
+		Id="survivorsbackpackaurora";
+		ItemId="survivorsbackpack";
+		Name="Aurora";
+		
+		SurfaceAppearance={
+			ColorMap="rbxassetid://86862871133316";
+		};
+		SurfaceAppearanceParent=script;
+	}
 
 	--== MARK: skullmask
 	library:Add{
@@ -2040,6 +2240,17 @@ function library.onRequire()
 		SurfaceAppearanceParent=script;
 		Tintable=true;
 	};
+	
+	library:Add{
+		Id="tirearmorpigiron";
+		ItemId="tirearmor";
+		Name="Pig Iron";
+		SurfaceAppearance={
+			ColorMap="rbxassetid://108271756819533";
+		};
+		SurfaceAppearanceParent=script;
+	};
+
 
 	--== MARK: tophat
 	library:Add{

@@ -297,7 +297,7 @@ function SpecialEventPackage.onRequire()
         local activeSave = profile:GetActiveSave();
         if activeSave == nil then return end;
 
-        local activeId = modBattlePassLibrary.Active;
+        local activeId = profile.BattlePassSave:GetCurActive();
         local battlePassSave = profile.BattlePassSave;
 
         local frostivusData = profile.Flags:Get("Frostivus");

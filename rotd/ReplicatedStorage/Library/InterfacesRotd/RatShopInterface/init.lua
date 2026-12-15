@@ -250,7 +250,7 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 		end
 	end
 
-	function binds.LoadPage(catalogType, pageName)
+	function binds.LoadPage(catalogType, pageName, subId)
 		if modShopLibrary.Pages[catalogType] == nil then return end;
 		local cataInfo = modShopLibrary.Pages[catalogType];
 
@@ -274,7 +274,7 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 			modPage = modPage and shared.require(modPage) or nil;
 
 			if modPage then
-				modPage:Load(interface, window);
+				modPage:Load(interface, window, subId);
 			end
 
 			return
@@ -288,11 +288,35 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 			end
 
 			if info.Id == "MissionPassLbPage" then
-				local activeBpId = modBattlePassLibrary.Active;
-				local battlepassLib = modBattlePassLibrary:Find(activeBpId);
-				if battlepassLib == nil then continue end;
+				for _, activeBpId in ipairs(modBattlePassLibrary.Active or {}) do
+					local battlepassLib = modBattlePassLibrary:Find(activeBpId);
+					if battlepassLib == nil then continue end;
+
+					binds.NewListing(function(newListing)
+						local infoBox = newListing:WaitForChild("infoFrame");
+						local descFrame = infoBox:WaitForChild("descFrame");
+
+						local purchaseButton = newListing:WaitForChild("purchaseButton");
+						local iconButton = newListing:WaitForChild("iconButton");
+						local iconLabel = iconButton:WaitForChild("iconLabel");
+						local titleLabel = descFrame:WaitForChild("titleLabel");
+						local labelFrame = descFrame:WaitForChild("labelFrame");
+						local descLabel = labelFrame:WaitForChild("descLabel");
+
+						newListing.Name = `MissionPassLbPage_{activeBpId}`;
+						iconLabel.Image = battlepassLib.Icon;
+						titleLabel.Text = battlepassLib.Title;
+						descLabel.Text = `• Leaderboard of {battlepassLib.Title}!`;
+						purchaseButton.Visible = false;
+
+						newListing.MouseButton1Click:Connect(function()
+							binds.LoadPage(catalogType, info.Id, activeBpId);
+						end)
+					end)
+				end
+
+				continue;
 			end
-			
 			
 			binds.NewListing(function(newListing)
 				local infoBox = newListing:WaitForChild("infoFrame");
@@ -307,15 +331,6 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 				local descLabel = labelFrame:WaitForChild("descLabel");
 
 				if info.Type == "Page" then
-					
-					if info.Id == "MissionPassLbPage" then
-						local activeBpId = modBattlePassLibrary.Active;
-						local battlepassLib = modBattlePassLibrary:Find(activeBpId);
-
-						info.Icon = battlepassLib.Icon;
-						info.Title = battlepassLib.Title;
-						info.Desc = "• Leaderboard of "..battlepassLib.Title.."!";
-					end
 					
 					newListing.Name = info.Id;
 					iconLabel.Image = info.Icon;
@@ -436,8 +451,37 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 		--pageFrame
 	end
 
+	--MARK: OptButton
+	function binds.CreateOptButton(catalogType, layoutOrder, title, icon, pageId, subId)
+		local newOptButton = typeOptionTemplate:Clone();
+		newOptButton.Size = UDim2.new(1, 0, 0, 30);
+
+		local cataButtonB = newOptButton:WaitForChild("Button");
+		local cataLabelB = cataButtonB:WaitForChild("TextLabel");
+		local imageIcon = cataButtonB:WaitForChild("ImageIcon");
+
+		if activeShopType == "Bandits" then
+			cataButtonB.BackgroundColor3 = Color3.fromRGB(86, 56, 50);
+
+		else
+			cataButtonB.BackgroundColor3 = Color3.fromRGB(60, 50, 86);
+
+		end
+
+		cataButtonB.Size = UDim2.new(1, -20, 1, 0);
+		cataLabelB.Text = title;
+		imageIcon.Image = icon or "";
+		newOptButton.LayoutOrder = layoutOrder;
+		newOptButton.Parent = typesFrame;
+
+		cataButtonB.MouseButton1Click:Connect(function()
+			interface:PlayButtonClick();
+			binds.LoadPage(catalogType, pageId, subId);
+		end)
+	end
+
 	--MARK: OnUpdate
-    window.OnUpdate:Connect(function()
+	window.OnUpdate:Connect(function()
         local playerClass: PlayerClass = shared.modPlayers.get(localPlayer);
 		local wieldComp: WieldComp = playerClass.WieldComp;
 
@@ -480,43 +524,33 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 						continue;
 					end
 
-					local newOptButton = typeOptionTemplate:Clone();
-					newOptButton.Size = UDim2.new(1, 0, 0, 30);
-
-					local cataButtonB = newOptButton:WaitForChild("Button");
-					local cataLabelB = cataButtonB:WaitForChild("TextLabel");
-					local imageIcon = cataButtonB:WaitForChild("ImageIcon");
-
-					if activeShopType == "Bandits" then
-						cataButtonB.BackgroundColor3 = Color3.fromRGB(86, 56, 50);
-
-					else
-						cataButtonB.BackgroundColor3 = Color3.fromRGB(60, 50, 86);
-
-					end
-					
-
 					if optInfo.Id == "MissionPassLbPage" then
-						local activeBpId = modBattlePassLibrary.Active;
-						local battlepassLib = modBattlePassLibrary:Find(activeBpId);
-						if battlepassLib == nil then
-							continue;
+						for b, activeBpId in ipairs(modBattlePassLibrary.Active or {}) do
+							local battlepassLib = modBattlePassLibrary:Find(activeBpId);
+							if battlepassLib == nil then continue end;
+
+							binds.CreateOptButton(
+								cataType,
+								newCataButton.LayoutOrder + (a*10) + b,
+								battlepassLib.Title,
+								battlepassLib.Icon,
+								optInfo.Id,
+								activeBpId
+							);
 						end
 
-						optInfo.Icon = battlepassLib.Icon;
-						optInfo.Title = battlepassLib.Title;
+						continue;
 					end
-					
-					cataButtonB.Size = UDim2.new(1, -20, 1, 0);
-					cataLabelB.Text = optInfo.Title;
-					imageIcon.Image = optInfo.Icon or "";
-					newOptButton.LayoutOrder = newCataButton.LayoutOrder + a;
-					newOptButton.Parent = typesFrame;
 
-					cataButtonB.MouseButton1Click:Connect(function()
-						interface:PlayButtonClick();
-						binds.LoadPage(cataType, optInfo.Id);
-					end)
+					binds.CreateOptButton(
+						cataType,
+						newCataButton.LayoutOrder + a,
+						optInfo.Title,
+						optInfo.Icon,
+						optInfo.Id
+					);
+					
+
 				end
 			end
 		end
@@ -875,7 +909,7 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 
 		--== MARK: Exchange Gift Shop Tokens
 		local isExchangable = modItemsLibrary:HasTag(itemLib.Id, "Skin Perm") or modItemsLibrary:HasTag(itemLib.Id, "Color Pack") or modItemsLibrary:HasTag(itemLib.Id, "Skin Pack");
-		local activeBpId = modBattlePassLibrary.Active and #modBattlePassLibrary.Active > 0 and modBattlePassLibrary.Active or nil;
+		local activeBpId = modBattlePassLibrary:GetCurActive(modData.Profile and modData.Profile.BattlePassSave);
 		local battlepassLib = activeBpId and modBattlePassLibrary:Find(activeBpId);
 
 		local hasBpTree = battlepassLib and battlepassLib.Tree 

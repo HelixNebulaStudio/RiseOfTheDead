@@ -11,6 +11,8 @@ local modRichFormatter = shared.require(game.ReplicatedStorage.Library.UI.RichFo
 local function new(b, d) b.__index=b; modItemsLibrary:Add(setmetatable(d, b)); end;
 
 function modItemsLibrary.onRequire()
+    modColorPicker = shared.require(game.ReplicatedStorage.Library.UI.ColorPicker);
+
     --==========================================================[[ RESOURCE ]]==========================================================--
     local resourceBase = {
         Type = modItemsLibrary.Types.Resource;
@@ -136,7 +138,7 @@ function modItemsLibrary.onRequire()
     new(meleeBase, {Id="jacksscythe"; Name="Jack's Scythe"; Icon="rbxassetid://5816459861"; Tags={"Edged Melee"}; Description="Jack's very own scythe.";});
     new(meleeBase, {Id="chainsaw"; Name="Chainsaw"; Icon="rbxassetid://7319587982"; Tags={"Edged Melee"}; Description="Cutting through zombies has never been easier.";});
     new(meleeBase, {Id="fireaxe"; Name="Fire Axe"; Icon="rbxassetid://12865194088"; Tags={"Edged Melee"}; Description="Not exactly an axe on fire.\n<b>[Passive] Axe of Fire:</b> Ignite enemies for 4 seconds dealing PreModDamage x number of stacks. Each hit doubles the stacks, but does not refresh debuff duration.";});
-    new(meleeBase, {Id="megaswitchblade"; Name="Mega Switchblade"; Icon="rbxassetid://111485795155248"; Tags={"Edged Melee"; "Blunt Melee"; "Unobtainable"}; Description="Just a very big switchblade. <b>Active:</b> Switch between <b>Edged Melee</b> and <b>Blunt Melee</b>.";});
+    new(meleeBase, {Id="megaswitchblade"; Name="Mega Switchblade"; Icon="rbxassetid://111485795155248"; Tags={"Edged Melee"; "Blunt Melee";}; Description="Just a very big switchblade. <b>Active:</b> Switch between <b>Edged Melee</b> and <b>Blunt Melee</b>.";});
     new(meleeBase, {Id="icepicks"; Name="Ice Picks"; Icon="rbxassetid://118479926752948"; Tags={"Edged Melee"; "Unobtainable"}; Description="Two picks for ice picking.\n<b>[Passive] Frozen Tip:</b> Enemies hit are affected with a 1s Frostbitten debuff. Cooldown: 2 seconds\n\n<b>[Passive] Peak Reacher:</b> Focusing while in air lets you mount onto walls with an ice pick.\n\n<b>[Passive] Chained Attack:</b>Has built-in auto swing.";});
 
     new(meleeBase, {Id="spikedbat"; Name="Spiked Bat"; Icon="rbxassetid://4600968105"; Tags={"Blunt Melee"}; Description="Time to hit some home runs on these zombies.";});
@@ -230,9 +232,11 @@ function modItemsLibrary.onRequire()
     new(clothingBase, {Id="apron"; Name="Apron"; Icon="rbxassetid://17381982100"; Tags={"Chest"}; Description="The butcher's apron.\n\n<b>[Passive] Splash Reflect:</b> Splash effects from enemies are reflected by 200%, Ticks' detonation does twice the damage and stun duration to surrounding enemies.";});
     new(clothingBase, {Id="ninjacloak"; Name="Ninja Cloak"; Icon="rbxassetid://134341247648095"; Tags={"Chest"}; Description="Light and resistent, feels a lot more flexible to move in.\n\n<b>[Passive] Ninja Agility:</b> Adds the ability to climb wall ledges and perform an air jump.";});
     new(clothingBase, {Id="pouchvest"; Name="Pouch Vest"; Icon="rbxassetid://92390159961036"; Tags={"Chest"}; Description="Lightweight militant pouch vest.\n\n<b>[Passive] Bullet Recouper:</b> Hitscan shots that missed have a 50% chance to be recouped.";});
+    new(clothingBase, {Id="eodvest"; Name="EOD Vest"; Icon="rbxassetid://134438687891209"; Tags={"Chest"}; Description="Explosive Ordnance Disposal vest for bomb removal.";});
 
     -- Pants
     new(clothingBase, {Id="prisonpants"; Name="Prisoner's Pants"; Icon="rbxassetid://5627737032"; Tags={"Legs"}; Description="The Prisoner's Pants.";});
+
 
     -- Gloves
     new(clothingBase, {Id="leathergloves"; Name="Leather Gloves"; Icon="rbxassetid://16988021003"; Tags={"Gloves"}; Description="Helps reduce pressure on your grips, providing additional 30 max stamina.";});
@@ -533,7 +537,8 @@ function modItemsLibrary.onRequire()
     new(customizationPack, {Id="skinice"; Icon="rbxassetid://8532443079"; Tags={"Skin Pack"}; UnlockPack={Type="SkinsPacks"; Id="Ice";};});
     new(customizationPack, {Id="skinwindtrails"; Icon="rbxassetid://14250975612"; Tags={"Skin Pack"}; UnlockPack={Type="SkinsPacks"; Id="Windtrails";};});
     new(customizationPack, {Id="skinfancy"; Icon="rbxassetid://17281999442"; Tags={"Skin Pack"}; UnlockPack={Type="SkinsPacks"; Id="Fancy";};});
-    new(customizationPack, {Id="skinstuds"; Icon="rbxassetid://77832781029970"; Tags={"Skin Pack"; "Unobtainable"}; UnlockPack={Type="SkinsPacks"; Id="Studs";};});
+    new(customizationPack, {Id="skinstuds"; Icon="rbxassetid://77832781029970"; Tags={"Skin Pack";}; UnlockPack={Type="SkinsPacks"; Id="Studs";};});
+    new(customizationPack, {Id="skinpresents"; Icon="rbxassetid://136781124296784"; Tags={"Skin Pack";}; UnlockPack={Type="SkinsPacks"; Id="Presents";};});
 
     
     local usableBase = {
@@ -546,7 +551,7 @@ function modItemsLibrary.onRequire()
         Stackable = false;
         DestroyOnExpire=true;
         OnAdd = function(data)
-            local battlepassLib = modBattlePassLibrary:Find(modBattlePassLibrary.Active);
+            local battlepassLib = modBattlePassLibrary:Find(modBattlePassLibrary:GetCurActive());
             if battlepassLib then
                 data.Description = `Levels up your <b>{modRichFormatter.ColorRobuxText("Event Pass: "..battlepassLib.Title)}</b> by 1 level.\n\nOpen your missions menu to see your event pass progress.\n\nThis item expires 24 hours after receiving.`;
             end
@@ -573,7 +578,7 @@ function modItemsLibrary.onRequire()
         OnInstantiate=function(storageItem)
             local itemValues = storageItem.Values;
             if itemValues.Color then return end;
-            itemValues.Color = Color3.fromRGB(math.random(0, 255), math.random(0, 255), math.random(0, 255)):ToHex();
+            itemValues.Color = modColorPicker.getRandom():ToHex();
         end;
     });
 
@@ -762,7 +767,8 @@ function modItemsLibrary.onRequire()
 
     --== Pattern Skin Perms
     new(patternPermBase, {Id="skinpolaris"; Name="Polaris"; Icon="rbxassetid://18467999802";});
-
+    new(patternPermBase, {Id="skinaurora"; Name="Aurora"; Icon="rbxassetid://126211195830677";});
+    
 
     local skinPermBase = {
         Type = modItemsLibrary.Types.Usable;
@@ -789,50 +795,77 @@ function modItemsLibrary.onRequire()
 
     -- arelshiftcross
     new(skinPermBase, {Id="arelshiftcrossantique"; Icon="rbxassetid://13768313905"; SkinPerm="Antique"; TargetItemId="arelshiftcross"; });
+    new(skinPermBase, {Id="arelshiftcrossgingerbread"; Icon="rbxassetid://85625473582729"; SkinPerm="Gingerbread"; TargetItemId="arelshiftcross"; });
+    
+    -- czevo3
+    new(skinPermBase, {Id="czevo3asiimov"; Icon="rbxassetid://13810605651"; SkinPerm="Asiimov"; TargetItemId="czevo3"; });
+
+    -- deagle
+    new(skinPermBase, {Id="deaglecryogenics"; Icon="rbxassetid://17227806515"; SkinPerm="Cryogenics"; TargetItemId="deagle"; });
 
     -- desolatorheavy
     new(skinPermBase, {Id="desolatorheavytoygun"; Icon="rbxassetid://13787997600"; SkinPerm="Toy Gun"; TargetItemId="desolatorheavy"; });
 
-    -- czevo3
-    new(skinPermBase, {Id="czevo3asiimov"; Icon="rbxassetid://13810605651"; SkinPerm="Asiimov"; TargetItemId="czevo3"; });
-
     -- dualuzi
-    new(skinPermBase, {Id="dualuzichevrons"; Icon="rbxassetid://136750752938445"; SkinPerm="Chevrons"; TargetItemId="dualuzi"; Tags={"Unobtainable"}; });
+    new(skinPermBase, {Id="dualuzichevrons"; Icon="rbxassetid://136750752938445"; SkinPerm="Chevrons"; TargetItemId="dualuzi"; });
+
+    -- flamethrower
+    new(skinPermBase, {Id="flamethrowerblaze"; Icon="rbxassetid://17229367894"; SkinPerm="Blaze"; TargetItemId="flamethrower"; });
+
+    -- grandgarand
+    new(skinPermBase, {Id="grandgarandornaments"; Icon="rbxassetid://76137784853860"; SkinPerm="Ornaments"; TargetItemId="grandgarand"; });
+    
+    -- tacticalbow
+    new(skinPermBase, {Id="tacticalbowneondeath"; Icon="rbxassetid://87806357651434"; SkinPerm="Neon Death"; TargetItemId="tacticalbow"; });
 
     -- rusty48
     new(skinPermBase, {Id="rusty48blaze"; Icon="rbxassetid://13822423304"; SkinPerm="Blaze"; TargetItemId="rusty48"; });
-
-    -- vectorx
-    new(skinPermBase, {Id="vectorxpossession"; Icon="rbxassetid://15007719867"; SkinPerm="Possession"; TargetItemId="vectorx"; });
 
     -- sr308
     new(skinPermBase, {Id="sr308slaughterwoods"; Icon="rbxassetid://16570530303"; SkinPerm="Slaughter Woods"; TargetItemId="sr308"; });
     new(skinPermBase, {Id="sr308horde"; Icon="rbxassetid://16570534063"; SkinPerm="Horde"; TargetItemId="sr308"; });
 
-    -- deagle
-    new(skinPermBase, {Id="deaglecryogenics"; Icon="rbxassetid://17227806515"; SkinPerm="Cryogenics"; TargetItemId="deagle"; });
-
-    -- flamethrower
-    new(skinPermBase, {Id="flamethrowerblaze"; Icon="rbxassetid://17229367894"; SkinPerm="Blaze"; TargetItemId="flamethrower"; });
-
-    -- tacticalbow
-    new(skinPermBase, {Id="tacticalbowneondeath"; Icon="rbxassetid://87806357651434"; SkinPerm="Neon Death"; TargetItemId="tacticalbow"; });
+    -- vectorx
+    new(skinPermBase, {Id="vectorxpossession"; Icon="rbxassetid://15007719867"; SkinPerm="Possession"; TargetItemId="vectorx"; });
 
     
     --MARK: Clothing Skin Perms;
     -- armwraps
     new(skinPermBase, {Id="armwrapsrat"; Icon="rbxassetid://13021422822"; SkinPerm="R.A.T."; TargetItemId="armwraps"; });
     new(skinPermBase, {Id="armwrapsmissingtextures"; Icon="rbxassetid://13207932009"; SkinPerm="Missing Textures"; TargetItemId="armwraps"; });
+    new(skinPermBase, {Id="armwrapscbsghosts"; Icon="rbxassetid://15016755235"; SkinPerm="Cute But Scary Ghosts"; TargetItemId="armwraps"; Tags={"Slaughterfest";}; });
+        
+    -- ammopouch
+    new(skinPermBase, {Id="ammopouchnight"; Icon="rbxassetid://110108323033027"; SkinPerm="Night"; TargetItemId="ammopouch";});
+    new(skinPermBase, {Id="ammopouchhexcamo"; Icon="rbxassetid://71912683610580"; SkinPerm="Hexcamo"; TargetItemId="ammopouch";});
+    new(skinPermBase, {Id="ammopouchghastlyglow"; Icon="rbxassetid://107333942393771"; SkinPerm="Ghastly Glow"; TargetItemId="ammopouch";});
+    new(skinPermBase, {Id="ammopouchaurora"; Icon="rbxassetid://131041907724493"; SkinPerm="Aurora"; TargetItemId="ammopouch";});
+
+    -- apron
+    new(skinPermBase, {Id="aproncarnage"; Icon="rbxassetid://97620098577599"; SkinPerm="Carnage"; TargetItemId="apron"; Tags={"Slaughterfest";}; });
+
 
     -- balaclava
     new(skinPermBase, {Id="balaclavasuits"; Icon="rbxassetid://15032728733"; SkinPerm="Suits"; TargetItemId="balaclava"; });
+    new(skinPermBase, {Id="balaclavagingerbread"; Icon="rbxassetid://74015348436194"; SkinPerm="Gingerbread"; TargetItemId="balaclava"; });
+
+    -- brownleatherbootsblack
+    new(skinPermBase, {Id="brownleatherbootsblack"; Icon="rbxassetid://110623857537822"; SkinPerm="Black"; TargetItemId="brownleatherboots";});
+
 
     -- brownbelt
     new(skinPermBase, {Id="brownbeltwhite"; Icon="rbxassetid://13021951870"; SkinPerm="White"; TargetItemId="brownbelt"; });
+    new(skinPermBase, {Id="brownbeltxmasorange"; Icon="rbxassetid://119905732158933"; SkinPerm="Xmas Orange"; TargetItemId="brownbelt"; Tags={"Christmas"; "Frostivus";};});
+    new(skinPermBase, {Id="brownbeltxmaspink"; Icon="rbxassetid://97310653356411"; SkinPerm="Xmas Pink"; TargetItemId="brownbelt"; Tags={"Christmas"; "Frostivus";};});
+
+    -- bunnymanhead
+    new(skinPermBase, {Id="bunnymanheadbenefactor"; Icon="rbxassetid://6665870074"; SkinPerm="The Benefactor"; TargetItemId="bunnymanhead"; Tags={"Easter"}; Sources={"Obtained from <b>The Bunny Man in Mission: Easter Butchery 2</b>";};});
+
 
     -- clothbagmask
     new(skinPermBase, {Id="clothbagmasksuits"; Icon="rbxassetid://13985408173"; SkinPerm="Suits"; TargetItemId="clothbagmask"; });
-
+    new(skinPermBase, {Id="clothbagmaskcbsskulls"; Icon="rbxassetid://15016732739"; SkinPerm="Cute But Scary Skulls"; TargetItemId="clothbagmask"; Tags={"Slaughterfest";}; });
+        
     -- clownmask
     new(skinPermBase, {Id="clownmaskus"; Icon="rbxassetid://8367268572"; SkinPerm="Star Spangled Banner"; TargetItemId="clownmask"; Tags={"Slaughterfest";};});
     new(skinPermBase, {Id="clownmaskmissjoyful"; Icon="rbxassetid://11269655306"; SkinPerm="Miss Joyful"; TargetItemId="clownmask"; Tags={"Slaughterfest";};});
@@ -840,23 +873,29 @@ function modItemsLibrary.onRequire()
     
     -- cowboyhat
     new(skinPermBase, {Id="cowboyhattreasures"; Icon="rbxassetid://94599465285510"; SkinPerm="Treasures"; TargetItemId="cowboyhat";});
+    new(skinPermBase, {Id="cowboyhatbluetrim"; Icon="rbxassetid://129717527502932"; SkinPerm="Blue Trim"; TargetItemId="cowboyhat";});
+    
 
     -- cultisthood
     new(skinPermBase, {Id="cultisthoodnekros"; Icon="rbxassetid://14970995011"; SkinPerm="Nekros"; TargetItemId="cultisthood"; });
 
     -- disguisekit
     new(skinPermBase, {Id="disguisekitwhite"; Icon="rbxassetid://8379064603"; SkinPerm="White"; TargetItemId="disguisekit"; });
+    new(skinPermBase, {Id="disguisekitxmas"; Icon="rbxassetid://8379062918"; SkinPerm="Christmas"; TargetItemId="disguisekit"; Tags={"Christmas"; "Frostivus"}; });
 
     -- divinggoggles
     new(skinPermBase, {Id="divinggoggleswhite"; Icon="rbxassetid://17219482453"; SkinPerm="White"; TargetItemId="divinggoggles"; });
     new(skinPermBase, {Id="divinggogglesyellow"; Icon="rbxassetid://10333085751"; SkinPerm="Yellow"; TargetItemId="divinggoggles"; });
     new(skinPermBase, {Id="divinggogglesred"; Icon="rbxassetid://15008018716"; SkinPerm="Red"; TargetItemId="divinggoggles"; });
 
+
     -- divingsuit
     new(skinPermBase, {Id="divingsuitwhite"; Icon="rbxassetid://17219502385"; SkinPerm="White"; TargetItemId="divingsuit"; });
 
+
     -- divingfins
     new(skinPermBase, {Id="divingfinswhite"; Icon="rbxassetid://17219506923"; SkinPerm="White"; TargetItemId="divingfins"; });
+
 
     -- dufflebag
     new(skinPermBase, {Id="dufflebagstreetart"; Icon="rbxassetid://8828337700"; SkinPerm="Street Art"; TargetItemId="dufflebag"; });
@@ -865,11 +904,21 @@ function modItemsLibrary.onRequire()
     new(skinPermBase, {Id="dufflebagfirstaidgreen"; Icon="rbxassetid://8828351670"; SkinPerm="Green First Aid"; TargetItemId="dufflebag"; });
     new(skinPermBase, {Id="dufflebagorigins"; Icon="rbxassetid://13975619757"; SkinPerm="Origins"; TargetItemId="dufflebag"; });
     new(skinPermBase, {Id="dufflebagfancy"; Icon="rbxassetid://17291182326"; SkinPerm="Fancy"; TargetItemId="dufflebag"; });
-    new(skinPermBase, {Id="dufflebaghighvis"; Icon="rbxassetid://134470965030613"; SkinPerm="High Vis"; TargetItemId="dufflebag"; Tags={"Unobtainable"}; });
+    new(skinPermBase, {Id="dufflebaghighvis"; Icon="rbxassetid://134470965030613"; SkinPerm="High Vis"; TargetItemId="dufflebag"; });
+    new(skinPermBase, {Id="dufflebageaster1"; Icon="rbxassetid://8828333941"; SkinPerm="Easter Colors"; TargetItemId="dufflebag"; Tags={"Easter"};});
+    new(skinPermBase, {Id="dufflebageaster2"; Icon="rbxassetid://8828335887"; SkinPerm="Easter Stripes"; TargetItemId="dufflebag"; Tags={"Easter"};});
+    
+
+    -- eodvest
+    new(skinPermBase, {Id="eodvestblue"; Icon="rbxassetid://109828509915884"; SkinPerm="Blue"; TargetItemId="eodvest"; });
+    new(skinPermBase, {Id="eodvestdiamonds"; Icon="rbxassetid://119720714552432"; SkinPerm="Diamonds"; TargetItemId="eodvest"; });
+    new(skinPermBase, {Id="eodvesthardware"; Icon="rbxassetid://78727545107953"; SkinPerm="Hardware"; TargetItemId="eodvest"; });
+    
 
     -- fedora
     new(skinPermBase, {Id="fedorauvunwrapped"; Icon="rbxassetid://17275939280"; SkinPerm="UV Unwrapped"; TargetItemId="fedora"; });
     new(skinPermBase, {Id="fedoraxmasred"; Icon="rbxassetid://74409810426341"; SkinPerm="Xmas Red"; TargetItemId="fedora"; });
+
 
     -- gasmask
     new(skinPermBase, {Id="gasmaskwhite"; Icon="rbxassetid://7021688682"; SkinPerm="White"; TargetItemId="gasmask"; });
@@ -877,119 +926,189 @@ function modItemsLibrary.onRequire()
     new(skinPermBase, {Id="gasmaskyellow"; Icon="rbxassetid://7021576890"; SkinPerm="Yellow"; TargetItemId="gasmask"; });
     new(skinPermBase, {Id="gasmaskunionjack"; Icon="rbxassetid://7021608469"; SkinPerm="Union Jack"; TargetItemId="gasmask"; });
     new(skinPermBase, {Id="gasmasksovietfumes"; Icon="rbxassetid://17205637981"; SkinPerm="Soviet Style Fumes"; TargetItemId="gasmask"; });
-    new(skinPermBase, {Id="gasmaskjades"; Icon="rbxassetid://112939967926324"; SkinPerm="Jades"; TargetItemId="gasmask"; Tags={"Unobtainable"}; });
+    new(skinPermBase, {Id="gasmaskjades"; Icon="rbxassetid://112939967926324"; SkinPerm="Jades"; TargetItemId="gasmask"; });
+    new(skinPermBase, {Id="gasmaskxmas"; Icon="rbxassetid://8402308646"; SkinPerm="Christmas"; TargetItemId="gasmask"; Tags={"Christmas"; "Frostivus"};});
+
 
     -- greavesandsabatons
-    new(skinPermBase, {Id="greavesandsabatonscorrupted"; Icon="rbxassetid://95436624441324"; SkinPerm="Corrupted"; TargetItemId="greavesandsabatons"; Tags={"Unobtainable"}; });
+    new(skinPermBase, {Id="greavesandsabatonscorrupted"; Icon="rbxassetid://95436624441324"; SkinPerm="Corrupted"; TargetItemId="greavesandsabatons"; });
+    new(skinPermBase, {Id="greavesandsabatonshardware"; Icon="rbxassetid://98859209116740"; SkinPerm="Hardware"; TargetItemId="greavesandsabatons"; });
+
 
     -- greytshirt
     new(skinPermBase, {Id="greytshirtcamo"; Icon="rbxassetid://6665474794"; SkinPerm="Camo"; TargetItemId="greytshirt"; });
     new(skinPermBase, {Id="greytshirticyblue"; Icon="rbxassetid://8532617699"; SkinPerm="Icy Blue"; TargetItemId="greytshirt"; });
     new(skinPermBase, {Id="greytshirticyred"; Icon="rbxassetid://8532659745"; SkinPerm="Icy Red"; TargetItemId="greytshirt"; });
 
+
     -- hardhat
     new(skinPermBase, {Id="hardhatorigins"; Icon="rbxassetid://13974944299"; SkinPerm="Origins"; TargetItemId="hardhat"; });
     new(skinPermBase, {Id="hardhatsilver"; Icon="rbxassetid://17485221629"; SkinPerm="Silver"; TargetItemId="hardhat"; });
+    new(skinPermBase, {Id="hardhatcherryblossom"; Icon="rbxassetid://12963903837"; SkinPerm="Cherry Blossom"; TargetItemId="hardhat"; Tags={"Easter"};});
+    new(skinPermBase, {Id="hardhatsanta"; Icon="rbxassetid://134833227742936"; SkinPerm="Santa"; TargetItemId="hardhat";});
+    
 
     -- highvisjacket
     new(skinPermBase, {Id="highvisjacketsuits"; Icon="rbxassetid://17275772207"; SkinPerm="Suits"; TargetItemId="highvisjacket"; });
     new(skinPermBase, {Id="highvisjacketterra"; Icon="rbxassetid://92945163586060"; SkinPerm="Terra"; TargetItemId="highvisjacket"; });
+    new(skinPermBase, {Id="highvisjacketfallenleaves"; Icon="rbxassetid://12963945448"; SkinPerm="Fallen Leaves"; TargetItemId="highvisjacket"; Tags={"Easter"};});
+    new(skinPermBase, {Id="highvisjacketsanta"; Icon="rbxassetid://122857454696157"; SkinPerm="Santa"; TargetItemId="highvisjacket"; });
+       
 
     -- inflatablebuoy
     new(skinPermBase, {Id="inflatablebuoyrat"; Icon="rbxassetid://13021723780"; SkinPerm="R.A.T."; TargetItemId="inflatablebuoy"; });
 
+
+    -- jackolantern
+    new(skinPermBase, {Id="jackolanternhaunted"; Icon="rbxassetid://90787164761656"; SkinPerm="Haunted"; TargetItemId="jackolantern";});
+
+
     -- knightshelmet
-    new(skinPermBase, {Id="knightshelmetcorrupted"; Icon="rbxassetid://74972780972351"; SkinPerm="Corrupted"; TargetItemId="knightshelmet"; Tags={"Unobtainable"}; });
+    new(skinPermBase, {Id="knightshelmetcorrupted"; Icon="rbxassetid://74972780972351"; SkinPerm="Corrupted"; TargetItemId="knightshelmet"; });
+    new(skinPermBase, {Id="knightshelmetpermafrost"; Icon="rbxassetid://81051693248181"; SkinPerm="Permafrost"; TargetItemId="knightshelmet"; });
+
 
     -- leathergloves
     new(skinPermBase, {Id="leatherglovesred"; Icon="rbxassetid://16994275555"; SkinPerm="Red"; TargetItemId="leathergloves";});
     new(skinPermBase, {Id="leatherglovesultraviolet"; Icon="rbxassetid://17275591636"; SkinPerm="Ultra Violet"; TargetItemId="leathergloves"; });
-    new(skinPermBase, {Id="leatherglovessurgical"; Icon="rbxassetid://93743776957032"; SkinPerm="Surgical"; TargetItemId="leathergloves"; Tags={"Unobtainable"}; });
-
+    new(skinPermBase, {Id="leatherglovessurgical"; Icon="rbxassetid://93743776957032"; SkinPerm="Surgical"; TargetItemId="leathergloves"; });
+    new(skinPermBase, {Id="leatherglovesxmasred"; Icon="rbxassetid://17032671301"; SkinPerm="Christmas Red"; TargetItemId="leathergloves"; Tags={"Christmas"; "Frostivus"};});
+    new(skinPermBase, {Id="leatherglovesxmasgreen"; Icon="rbxassetid://17032671567"; SkinPerm="Christmas Green"; TargetItemId="leathergloves"; Tags={"Christmas"; "Frostivus"};});
+    new(skinPermBase, {Id="leatherglovesxmasrgb"; Icon="rbxassetid://17032671890"; SkinPerm="Christmas Rainbow"; TargetItemId="leathergloves"; Tags={"Christmas"; "Frostivus"};});
+    
     
     -- maraudersmask
     new(skinPermBase, {Id="maraudersmaskblue"; Icon="rbxassetid://11269657288"; SkinPerm="Blue"; TargetItemId="maraudersmask"; Tags={"Slaughterfest";};});
     new(skinPermBase, {Id="maraudersmaskrisingsun"; Icon="rbxassetid://17218272962"; SkinPerm="Rising Sun"; TargetItemId="maraudersmask"; });
+    new(skinPermBase, {Id="maraudersmaskcbspumpkins"; Icon="rbxassetid://15016821671"; SkinPerm="Cute But Scary Pumpkins"; TargetItemId="maraudersmask"; Tags={"Slaughterfest";}; });
+    new(skinPermBase, {Id="maraudersmaskghastlyglow"; Icon="rbxassetid://129920961544669"; SkinPerm="Ghastly Glow"; TargetItemId="maraudersmask"; });
 
     -- militarygloves
-    new(skinPermBase, {Id="militaryglovesastrogaunts"; Icon="rbxassetid://72399854619835"; SkinPerm="Astrogaunts"; TargetItemId="militarygloves"; Tags={"Unobtainable"}; });
+    new(skinPermBase, {Id="militaryglovesastrogaunts"; Icon="rbxassetid://72399854619835"; SkinPerm="Astrogaunts"; TargetItemId="militarygloves"; });
 
     -- militaryboots
     new(skinPermBase, {Id="militarybootsdesert"; Icon="rbxassetid://17022737460"; SkinPerm="Desert"; TargetItemId="militaryboots"; });
     new(skinPermBase, {Id="militarybootsforest"; Icon="rbxassetid://17022741672"; SkinPerm="Forest"; TargetItemId="militaryboots"; });
     new(skinPermBase, {Id="militarybootsgold"; Icon="rbxassetid://17275098172"; SkinPerm="Gold"; TargetItemId="militaryboots"; });
-    new(skinPermBase, {Id="militarybootsjades"; Icon="rbxassetid://128547458224092"; SkinPerm="Jades"; TargetItemId="militaryboots"; Tags={"Unobtainable"}; });
+    new(skinPermBase, {Id="militarybootsjades"; Icon="rbxassetid://128547458224092"; SkinPerm="Jades"; TargetItemId="militaryboots"; });
         
     -- mercskneepads
     new(skinPermBase, {Id="mercskneepadscarbonfiberblack"; Icon="rbxassetid://17218761557"; SkinPerm="Black Carbon Fiber"; TargetItemId="mercskneepads"; });
-    new(skinPermBase, {Id="mercskneepadsastropads"; Icon="rbxassetid://138438567335329"; SkinPerm="Astropads"; TargetItemId="mercskneepads"; Tags={"Unobtainable"}; });
+    new(skinPermBase, {Id="mercskneepadsastropads"; Icon="rbxassetid://138438567335329"; SkinPerm="Astropads"; TargetItemId="mercskneepads"; });
+    new(skinPermBase, {Id="mercskneepadswinterfest"; Icon="rbxassetid://11812666419"; SkinPerm="Frostivus"; TargetItemId="mercskneepads"; Tags={"Christmas"; "Frostivus";};});
+    new(skinPermBase, {Id="mercskneepadspigiron"; Icon="rbxassetid://125583941872403"; SkinPerm="Pig Iron"; TargetItemId="mercskneepads"; });
+ 
 
     -- nekrostrench
     new(skinPermBase, {Id="nekrostrenchblue"; Icon="rbxassetid://17291808230"; SkinPerm="Blue"; TargetItemId="nekrostrench";});
     new(skinPermBase, {Id="nekrostrenchgreen"; Icon="rbxassetid://17291810059"; SkinPerm="Green"; TargetItemId="nekrostrench";});
     new(skinPermBase, {Id="nekrostrenchblaze"; Icon="rbxassetid://83643758081990"; SkinPerm="Blaze"; TargetItemId="nekrostrench";});
+    new(skinPermBase, {Id="nekrostrenchpermafrost"; Icon="rbxassetid://119883115075206"; SkinPerm="Permafrost"; TargetItemId="nekrostrench";});
+    new(skinPermBase, {Id="nekrostrenchhauntedpumpkin"; Icon="rbxassetid://14971117747"; SkinPerm="Haunted Pumpkin"; TargetItemId="nekrostrench"; Tags={"Slaughterfest";}; });
+    new(skinPermBase, {
+        Id="nekrostrenchgingerbread"; Icon="rbxassetid://133358430456420"; SkinPerm="Gingerbread"; TargetItemId="nekrostrench";
+        StackMatch={"Color"};
+        OverlayIcons={
+            {Icon="rbxassetid://75389630019499";}
+        };
+        OnInstantiate=function(storageItem)
+            local itemValues = storageItem.Values;
+            if itemValues.Color then return end;
+            itemValues.Color = modColorPicker.getRandom():ToHex();
+        end;
+    });
+        
+
+    -- nvg
+    new(skinPermBase, {Id="nvghaunted"; Icon="rbxassetid://117993502981374"; SkinPerm="Haunted"; TargetItemId="nvg"; Tags={"Slaughterfest";}; });
+    
 
     -- prisonshirt
     new(skinPermBase, {Id="prisonshirtblue"; Icon="rbxassetid://6665649672"; SkinPerm="Blue"; TargetItemId="prisonshirt"; });
 
+
     -- prisonpants
     new(skinPermBase, {Id="prisonpantsblue"; Icon="rbxassetid://6665650148"; SkinPerm="Blue"; TargetItemId="prisonpants"; });
+
 
     -- plankarmor
     new(skinPermBase, {Id="plankarmormaple"; Icon="rbxassetid://6956453007"; SkinPerm="Maple"; TargetItemId="plankarmor"; });
     new(skinPermBase, {Id="plankarmorash"; Icon="rbxassetid://6956453176"; SkinPerm="Ash"; TargetItemId="plankarmor"; });
 
+
     -- pouchvest
     new(skinPermBase, {Id="pouchvestwhite"; Icon="rbxassetid://94523324088807"; SkinPerm="White"; TargetItemId="pouchvest"; });
     new(skinPermBase, {Id="pouchvestcarnage"; Icon="rbxassetid://73083735226162"; SkinPerm="Carnage"; TargetItemId="pouchvest"; Tags={"Reaper's Games"}; });
 
+
+    -- portableautoturret
+    new(skinPermBase, {Id="portableautoturretblue"; Icon="rbxassetid://113924290223669"; SkinPerm="Blue"; TargetItemId="portableautoturret";});
+    new(skinPermBase, {Id="portableautoturretcryogenics"; Icon="rbxassetid://117404049971970"; SkinPerm="Cryogenics"; TargetItemId="portableautoturret";});
+    new(skinPermBase, {Id="portableautoturretcarnage"; Icon="rbxassetid://110811214264657"; SkinPerm="Carnage"; TargetItemId="portableautoturret"; Tags={"Reaper's Games"};});
+    new(skinPermBase, {Id="portableautoturretaurora"; Icon="rbxassetid://136946765445226"; SkinPerm="Aurora"; TargetItemId="portableautoturret"; });
+
+
+    -- santahat
+    new(skinPermBase, {Id="santahatred"; Icon="rbxassetid://109459091168301"; SkinPerm="Red"; TargetItemId="santahat";});
+    new(skinPermBase, {Id="santahatblue"; Icon="rbxassetid://112451037655758"; SkinPerm="Blue"; TargetItemId="santahat";});
+    new(skinPermBase, {Id="santahatgreen"; Icon="rbxassetid://107211409672219"; SkinPerm="Green"; TargetItemId="santahat";});
+    new(skinPermBase, {Id="santahatyellow"; Icon="rbxassetid://94254676862025"; SkinPerm="Yellow"; TargetItemId="santahat";});
+    new(skinPermBase, {Id="santahatwinterfest"; Icon="rbxassetid://11812491624"; SkinPerm="Frostivus"; TargetItemId="santahat"; Tags={"Christmas"; "Frostivus";};});
+    new(skinPermBase, {Id="santahataurora"; Icon="rbxassetid://117246088653503"; SkinPerm="Aurora"; TargetItemId="santahat";});
+    
+
+    -- snowsledge
+    new(skinPermBase, {Id="snowsledgexmasgreen"; Icon="rbxassetid://111472550573392"; SkinPerm="Xmas Green"; TargetItemId="snowsledge";});
+
+
+    -- scraparmor
+    new(skinPermBase, {Id="scraparmorcopper"; Icon="rbxassetid://7021764853"; SkinPerm="Copper"; TargetItemId="scraparmor"; });
+    new(skinPermBase, {Id="scraparmorbiox"; Icon="rbxassetid://8366924869"; SkinPerm="BioX"; TargetItemId="scraparmor"; });
+    new(skinPermBase, {Id="scraparmorcherryblossom"; Icon="rbxassetid://12963959744"; SkinPerm="Cherry Blossom"; TargetItemId="scraparmor"; Tags={"Easter"};});
+    new(skinPermBase, {Id="scraparmormissingtextures"; Icon="rbxassetid://15241479939"; SkinPerm="Missing Textures"; TargetItemId="scraparmor"; });
+    new(skinPermBase, {Id="scraparmorghastlyglow"; Icon="rbxassetid://103295043151448"; SkinPerm="Ghastly Glow"; TargetItemId="scraparmor"; });
+    
+    -- skullmask
+    new(skinPermBase, {Id="skullmaskgold"; Icon="rbxassetid://15007587410"; SkinPerm="Gold"; TargetItemId="skullmask"; Tags={"Slaughterfest";}; });
+    
+
+    -- survivorsbackpack
+    new(skinPermBase, {Id="survivorsbackpackstreetart"; Icon="rbxassetid://17291367511"; SkinPerm="Street Art"; TargetItemId="survivorsbackpack"; });
+    new(skinPermBase, {Id="survivorsbackpackaurora"; Icon="rbxassetid://107989049039063"; SkinPerm="Aurora"; TargetItemId="survivorsbackpack"; });
+    
+
     -- tirearmor
     new(skinPermBase, {Id="tirearmorred"; Icon="rbxassetid://16791569263"; SkinPerm="Red"; TargetItemId="tirearmor"; });
     new(skinPermBase, {Id="tirearmorgoldplating"; Icon="rbxassetid://17255685451"; SkinPerm="Gold Plating"; TargetItemId="tirearmor"; });
-    new(skinPermBase, {Id="tirearmorlegion"; Icon="rbxassetid://130515655327772"; SkinPerm="Legion"; TargetItemId="tirearmor"; Tags={"Unobtainable"}; });
+    new(skinPermBase, {Id="tirearmorlegion"; Icon="rbxassetid://130515655327772"; SkinPerm="Legion"; TargetItemId="tirearmor"; });
+    new(skinPermBase, {Id="tirearmorhaunted"; Icon="rbxassetid://91499977896252"; SkinPerm="Haunted"; TargetItemId="tirearmor"; Tags={"Slaughterfest";}; });
+    new(skinPermBase, {Id="tirearmorpigiron"; Icon="rbxassetid://119812744332523"; SkinPerm="Pig Iron"; TargetItemId="tirearmor"; });
     
+
     -- tophat
     new(skinPermBase, {Id="tophatgrey"; Icon="rbxassetid://7647922681"; SkinPerm="Grey"; TargetItemId="tophat"; Tags={"Slaughterfest";};});
     new(skinPermBase, {Id="tophatpurple"; Icon="rbxassetid://7647923912"; SkinPerm="Purple"; TargetItemId="tophat"; Tags={"Slaughterfest";};});
     new(skinPermBase, {Id="tophatred"; Icon="rbxassetid://7647948217"; SkinPerm="Red"; TargetItemId="tophat"; Tags={"Slaughterfest";};});
     new(skinPermBase, {Id="tophatgold"; Icon="rbxassetid://7647949358"; SkinPerm="Gold"; TargetItemId="tophat"; Tags={"Slaughterfest";};});
 
-    -- scraparmor
-    new(skinPermBase, {Id="scraparmorcopper"; Icon="rbxassetid://7021764853"; SkinPerm="Copper"; TargetItemId="scraparmor"; });
-    new(skinPermBase, {Id="scraparmorbiox"; Icon="rbxassetid://8366924869"; SkinPerm="BioX"; TargetItemId="scraparmor"; });
-    new(skinPermBase, {Id="scraparmormissingtextures"; Icon="rbxassetid://15241479939"; SkinPerm="Missing Textures"; TargetItemId="scraparmor"; });
-
-    -- survivorsbackpack
-    new(skinPermBase, {Id="survivorsbackpackstreetart"; Icon="rbxassetid://17291367511"; SkinPerm="Street Art"; TargetItemId="survivorsbackpack"; });
 
     -- vexgloves
     new(skinPermBase, {Id="vexglovesinferno"; Icon="rbxassetid://13974365409"; SkinPerm="Inferno"; TargetItemId="vexgloves";});
-    new(skinPermBase, {Id="vexglovesdisposal"; Icon="rbxassetid://106977694971313"; SkinPerm="Disposal"; TargetItemId="vexgloves"; Tags={"Unobtainable"};});
+    new(skinPermBase, {Id="vexglovesdisposal"; Icon="rbxassetid://106977694971313"; SkinPerm="Disposal"; TargetItemId="vexgloves";});
+
 
     -- watch
     new(skinPermBase, {Id="watchyellow"; Icon="rbxassetid://13022192307"; SkinPerm="Yellow"; TargetItemId="watch";});
 
+    -- xmassweater
+    new(skinPermBase, {Id="xmassweatergreen"; Icon="rbxassetid://11863066782"; SkinPerm="Green & Red"; TargetItemId="xmassweater"; Tags={"Christmas"; "Frostivus";};});
+    new(skinPermBase, {Id="xmassweateryellow"; Icon="rbxassetid://11863078091"; SkinPerm="Yellow & Blue"; TargetItemId="xmassweater"; Tags={"Christmas"; "Frostivus";};});
+    new(skinPermBase, {Id="xmassweatersnowflakered"; Icon="rbxassetid://109655819748094"; SkinPerm="Red Snowflake"; TargetItemId="xmassweater"; Tags={"Christmas"; "Frostivus";};});
+    new(skinPermBase, {Id="xmassweatersnowflakegreen"; Icon="rbxassetid://78028432874407"; SkinPerm="Green Snowflake"; TargetItemId="xmassweater"; Tags={"Christmas"; "Frostivus";};});
+    new(skinPermBase, {Id="xmassweatersnowflakeblue"; Icon="rbxassetid://99198676650490"; SkinPerm="Blue Snowflake"; TargetItemId="xmassweater"; Tags={"Christmas"; "Frostivus";};});
+    
     -- zriceraskull
     new(skinPermBase, {Id="zriceraskullinferno"; Icon="rbxassetid://8378956341"; SkinPerm="Inferno"; TargetItemId="zriceraskull";});
-
-    -- jackolantern
-    new(skinPermBase, {Id="jackolanternhaunted"; Icon="rbxassetid://90787164761656"; SkinPerm="Haunted"; TargetItemId="jackolantern";});
-
-    -- brownleatherbootsblack
-    new(skinPermBase, {Id="brownleatherbootsblack"; Icon="rbxassetid://110623857537822"; SkinPerm="Black"; TargetItemId="brownleatherboots";});
-
-    -- ammopouch
-    new(skinPermBase, {Id="ammopouchnight"; Icon="rbxassetid://110108323033027"; SkinPerm="Night"; TargetItemId="ammopouch";});
-    new(skinPermBase, {Id="ammopouchhexcamo"; Icon="rbxassetid://71912683610580"; SkinPerm="Hexcamo"; TargetItemId="ammopouch";});
-
-    -- portableautoturret
-    new(skinPermBase, {Id="portableautoturretblue"; Icon="rbxassetid://113924290223669"; SkinPerm="Blue"; TargetItemId="portableautoturret";});
-    new(skinPermBase, {Id="portableautoturretcryogenics"; Icon="rbxassetid://117404049971970"; SkinPerm="Cryogenics"; TargetItemId="portableautoturret";});
-    new(skinPermBase, {Id="portableautoturretcarnage"; Icon="rbxassetid://110811214264657"; SkinPerm="Carnage"; TargetItemId="portableautoturret"; Tags={"Reaper's Games"};});
-
-    -- snowsledge
-    new(skinPermBase, {Id="snowsledgexmasgreen"; Icon="rbxassetid://111472550573392"; SkinPerm="Xmas Green"; TargetItemId="snowsledge";});
-
 
 
     --==========================================================[[ SUMMONS ]]==========================================================--
@@ -1033,10 +1152,7 @@ function modItemsLibrary.onRequire()
     new(crateBase, {Id="easteregg2021"; Name="Easter Egg 2021"; Icon="rbxassetid://4836173098"; Tags={"Easter"}; TradingTax=0; Stackable=20; Description="Happy Easter, open it and see what you get!";});
     new(toolBase, {Id="chippyplush"; Name="Chippy Plush"; Icon="rbxassetid://6648333467"; Tags={"Easter"}; Description="Chips and squeaks but with a sinister tone.";});
 
-    new(skinPermBase, {Id="dufflebageaster1"; Icon="rbxassetid://8828333941"; SkinPerm="Easter Colors"; TargetItemId="dufflebag"; Tags={"Easter"};});
-    new(skinPermBase, {Id="dufflebageaster2"; Icon="rbxassetid://8828335887"; SkinPerm="Easter Stripes"; TargetItemId="dufflebag"; Tags={"Easter"};});
-    new(skinPermBase, {Id="bunnymanheadbenefactor"; Icon="rbxassetid://6665870074"; SkinPerm="The Benefactor"; TargetItemId="bunnymanhead"; Tags={"Easter"}; Sources={"Obtained from <b>The Bunny Man in Mission: Easter Butchery 2</b>";};});
-
+    
     -- Summer 2020
     new(toolBase, {Id="beachball"; Name="Beachball"; Icon="rbxassetid://5441513828"; Tags={"Summer"; "Throwable"}; Description="Does 100 damage on hit.";});
 
@@ -1051,12 +1167,7 @@ function modItemsLibrary.onRequire()
 
     -- Halloween 2023
     new(customizationPack, {Id="skincutebutscary"; Name="Cute But Scary Pack"; Icon="rbxassetid://15016488348"; Tags={"Skin Pack"; "Slaughterfest";}; UnlockPack={Type="SkinsPacks"; Id="CuteButScary";};});
-    new(skinPermBase, {Id="nekrostrenchhauntedpumpkin"; Icon="rbxassetid://14971117747"; SkinPerm="Haunted Pumpkin"; TargetItemId="nekrostrench"; Tags={"Slaughterfest";}; });
-    new(skinPermBase, {Id="skullmaskgold"; Icon="rbxassetid://15007587410"; SkinPerm="Gold"; TargetItemId="skullmask"; Tags={"Slaughterfest";}; });
-    new(skinPermBase, {Id="clothbagmaskcbsskulls"; Icon="rbxassetid://15016732739"; SkinPerm="Cute But Scary Skulls"; TargetItemId="clothbagmask"; Tags={"Slaughterfest";}; });
-    new(skinPermBase, {Id="armwrapscbsghosts"; Icon="rbxassetid://15016755235"; SkinPerm="Cute But Scary Ghosts"; TargetItemId="armwraps"; Tags={"Slaughterfest";}; });
-    new(skinPermBase, {Id="maraudersmaskcbspumpkins"; Icon="rbxassetid://15016821671"; SkinPerm="Cute But Scary Pumpkins"; TargetItemId="maraudersmask"; Tags={"Slaughterfest";}; });
-
+    
     -- Slaughterfest 2024
     new(crateBase, {
         Id = "slaughterfestcandybag"; 
@@ -1084,13 +1195,8 @@ function modItemsLibrary.onRequire()
     new(foodBase, candyExpiresBase{Id="spookmallow"; Name="Spookmallow"; Icon="rbxassetid://93144909042467"; Tags={"Slaughterfest"}; Description=candyCaravanStr.."Spooky marshmallow."; Tradable=modItemsLibrary.Tradable.Nontradable;});
     new(foodBase, candyExpiresBase{Id="cherrybloodbar"; Name="Cherry Blood Bar"; Icon="rbxassetid://87358672710754"; Tags={"Slaughterfest"}; Description=candyCaravanStr.."The bleeding chocolate bar."; Tradable=modItemsLibrary.Tradable.Nontradable;});
     new(foodBase, candyExpiresBase{Id="wickedtaffy"; Name="Wicked Taffy"; Icon="rbxassetid://125482145777312"; Tags={"Slaughterfest"}; Description=candyCaravanStr.."Taffy that glues your teeth shut."; Tradable=modItemsLibrary.Tradable.Nontradable;});
-    new(skinPermBase, {Id="tirearmorhaunted"; Icon="rbxassetid://91499977896252"; SkinPerm="Haunted"; TargetItemId="tirearmor"; Tags={"Slaughterfest";}; });
-    new(skinPermBase, {Id="nvghaunted"; Icon="rbxassetid://117993502981374"; SkinPerm="Haunted"; TargetItemId="nvg"; Tags={"Slaughterfest";}; });
-    new(skinPermBase, {Id="aproncarnage"; Icon="rbxassetid://97620098577599"; SkinPerm="Carnage"; TargetItemId="apron"; Tags={"Slaughterfest";}; });
-
-
+    
     -- Christmas 2019
-
     new(foodBase, {Id="gingerbreadman"; Name="Gingerbread Man"; Icon="rbxassetid://4533980328"; Tags={"Christmas"; "Frostivus"}; Description="Puts you in a Christmas Spirit.";});
     new(foodBase, {Id="eggnog"; Name="Eggnog"; Icon="rbxassetid://4533980544"; Tags={"Christmas"; "Frostivus"}; Description="Puts you in a Christmas Spirit.";});
 
@@ -1101,18 +1207,9 @@ function modItemsLibrary.onRequire()
 
     -- Christmas 2021
     new(crateBase, {Id="xmaspresent2021"; Name="Christmas Present 2021"; Icon="rbxassetid://8402074470"; Tags={"Christmas"; "Frostivus"}; TradingTax=0; Description="Merry Christmas, open it and see what you get!";});
-    new(skinPermBase, {Id="disguisekitxmas"; Icon="rbxassetid://8379062918"; SkinPerm="Christmas"; TargetItemId="disguisekit"; Tags={"Christmas"; "Frostivus"}; });
-    new(skinPermBase, {Id="leatherglovesxmasred"; Icon="rbxassetid://17032671301"; SkinPerm="Christmas Red"; TargetItemId="leathergloves"; Tags={"Christmas"; "Frostivus"};});
-    new(skinPermBase, {Id="leatherglovesxmasgreen"; Icon="rbxassetid://17032671567"; SkinPerm="Christmas Green"; TargetItemId="leathergloves"; Tags={"Christmas"; "Frostivus"};});
-    new(skinPermBase, {Id="leatherglovesxmasrgb"; Icon="rbxassetid://17032671890"; SkinPerm="Christmas Rainbow"; TargetItemId="leathergloves"; Tags={"Christmas"; "Frostivus"};});
-    new(skinPermBase, {Id="gasmaskxmas"; Icon="rbxassetid://8402308646"; SkinPerm="Christmas"; TargetItemId="gasmask"; Tags={"Christmas"; "Frostivus"};});
-
+    
     -- Christmas 2022
     new(crateBase, {Id="xmaspresent2022"; Name="Christmas Present 2022"; Icon="rbxassetid://11787305747"; Tags={"Christmas"; "Frostivus"}; TradingTax=0; Description="Merry Christmas, open it and see what you get!";});
-    new(skinPermBase, {Id="santahatwinterfest"; Icon="rbxassetid://11812491624"; SkinPerm="Frostivus"; TargetItemId="santahat"; Tags={"Christmas"; "Frostivus";};});
-    new(skinPermBase, {Id="mercskneepadswinterfest"; Icon="rbxassetid://11812666419"; SkinPerm="Frostivus"; TargetItemId="mercskneepads"; Tags={"Christmas"; "Frostivus";};});
-    new(skinPermBase, {Id="xmassweatergreen"; Icon="rbxassetid://11863066782"; SkinPerm="Green & Red"; TargetItemId="xmassweater"; Tags={"Christmas"; "Frostivus";};});
-    new(skinPermBase, {Id="xmassweateryellow"; Icon="rbxassetid://11863078091"; SkinPerm="Yellow & Blue"; TargetItemId="xmassweater"; Tags={"Christmas"; "Frostivus";};});
 
     -- Christmas 2023
     new(crateBase, {Id="xmaspresent2023"; Name="Christmas Present 2023"; Icon="rbxassetid://15565768345"; Tags={"Christmas"; "Frostivus"}; TradingTax=0; Description="Merry Christmas 2023!\n\n<i>\"I hope you're having a great holiday, I know RotD is lacking updates this winter and because of having to deal with a lot of irl things, there won't be a full winterfest update.\n\nI hope you'll enjoy this end of the year gift of a random cosmetic!\n~Khronos\"</i>\n\nOpen it and see what you get!";});
@@ -1120,10 +1217,7 @@ function modItemsLibrary.onRequire()
     -- Easter 2023
     new(crateBase, {Id="easteregg2023"; Name="Easter Egg 2023"; Icon="rbxassetid://12961679377"; Tags={"Easter"}; TradingTax=0; Description="Happy Easter, open it and see what you get!";});
     new(customizationPack, {Id="skineaster2023"; Name="Easter Skins 2023 Pack"; Icon="rbxassetid://12963885465"; Tags={"Skin Pack"; "Easter"}; UnlockPack={Type="SkinsPacks"; Id="Easter2023";};});
-    new(skinPermBase, {Id="hardhatcherryblossom"; Icon="rbxassetid://12963903837"; SkinPerm="Cherry Blossom"; TargetItemId="hardhat"; Tags={"Easter"};});
-    new(skinPermBase, {Id="highvisjacketfallenleaves"; Icon="rbxassetid://12963945448"; SkinPerm="Fallen Leaves"; TargetItemId="highvisjacket"; Tags={"Easter"};});
-    new(skinPermBase, {Id="scraparmorcherryblossom"; Icon="rbxassetid://12963959744"; SkinPerm="Cherry Blossom"; TargetItemId="scraparmor"; Tags={"Easter"};});
-
+    
     -- Frostivus 2024
     local frostivusPresentBase = table.clone(resourceBase);
     frostivusPresentBase.DestroyOnExpire=true;
@@ -1152,23 +1246,8 @@ function modItemsLibrary.onRequire()
     new(frostivusPresentBase, {Id="redgift"; Name="Red Burger Gift"; NameColor=Color3.fromHex("f47a6b"); Icon="rbxassetid://93444893261457";});
     new(frostivusPresentBase, {Id="yellowgift"; Name="Yellow Toilet Paper Gift"; NameColor=Color3.fromHex("ffe6a2"); Icon="rbxassetid://75018461839823";});
     new(frostivusPresentBase, {Id="greengift"; Name="Green Duck Gift"; NameColor=Color3.fromHex("a1ff95"); Icon="rbxassetid://79205066583327";});
-    new(skinPermBase, {Id="santahatred"; Icon="rbxassetid://109459091168301"; SkinPerm="Red"; TargetItemId="santahat";});
-    new(skinPermBase, {Id="santahatblue"; Icon="rbxassetid://112451037655758"; SkinPerm="Blue"; TargetItemId="santahat";});
-    new(skinPermBase, {Id="santahatgreen"; Icon="rbxassetid://107211409672219"; SkinPerm="Green"; TargetItemId="santahat";});
-    new(skinPermBase, {Id="santahatyellow"; Icon="rbxassetid://94254676862025"; SkinPerm="Yellow"; TargetItemId="santahat";});
-    new(skinPermBase, {Id="xmassweatersnowflakered"; Icon="rbxassetid://109655819748094"; SkinPerm="Red Snowflake"; TargetItemId="xmassweater"; Tags={"Christmas"; "Frostivus";};});
-    new(skinPermBase, {Id="xmassweatersnowflakegreen"; Icon="rbxassetid://78028432874407"; SkinPerm="Green Snowflake"; TargetItemId="xmassweater"; Tags={"Christmas"; "Frostivus";};});
-    new(skinPermBase, {Id="xmassweatersnowflakeblue"; Icon="rbxassetid://99198676650490"; SkinPerm="Blue Snowflake"; TargetItemId="xmassweater"; Tags={"Christmas"; "Frostivus";};});
-    new(skinPermBase, {Id="brownbeltxmasorange"; Icon="rbxassetid://119905732158933"; SkinPerm="Xmas Orange"; TargetItemId="brownbelt"; Tags={"Christmas"; "Frostivus";};});
-    new(skinPermBase, {Id="brownbeltxmaspink"; Icon="rbxassetid://97310653356411"; SkinPerm="Xmas Pink"; TargetItemId="brownbelt"; Tags={"Christmas"; "Frostivus";};});
-    new(skinPermBase, {Id="arelshiftcrossgingerbread"; Icon="rbxassetid://85625473582729"; SkinPerm="Gingerbread"; TargetItemId="arelshiftcross"; });
-    new(skinPermBase, {Id="grandgarandornaments"; Icon="rbxassetid://76137784853860"; SkinPerm="Ornaments"; TargetItemId="grandgarand"; });
+    
     new(crateBase, {Id="xmaspresent2024"; Name="Frostivus Present 2024"; Icon="rbxassetid://79457385935728"; Tags={"Christmas"; "Frostivus"}; TradingTax=0; Description="Merry Christmas 2024!\n\nOpen it and see what you get!";});
-
-    -- Slaughterfest 2025
-    new(skinPermBase, {Id="scraparmorghastlyglow"; Icon="rbxassetid://103295043151448"; SkinPerm="Ghastly Glow"; TargetItemId="scraparmor"; });
-    new(skinPermBase, {Id="maraudersmaskghastlyglow"; Icon="rbxassetid://129920961544669"; SkinPerm="Ghastly Glow"; TargetItemId="maraudersmask"; });
-    new(skinPermBase, {Id="ammopouchghastlyglow"; Icon="rbxassetid://107333942393771"; SkinPerm="Ghastly Glow"; TargetItemId="ammopouch";});
 
     -- Legacy
     new(toolBase, {Id="masusplush"; Name="Masus Plush"; Icon="rbxassetid://18158370701"; Tags={"Legacy"}; Description=`Suspiciously cute. Keep an eye on it though.`;});

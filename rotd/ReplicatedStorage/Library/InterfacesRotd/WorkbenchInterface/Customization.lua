@@ -17,6 +17,7 @@ local modClientGuis = shared.require(game.ReplicatedStorage.PlayerScripts.Client
 local modDropdownList = shared.require(game.ReplicatedStorage.Library.UI.DropdownList);
 local modComponents = shared.require(game.ReplicatedStorage.Library.UI.Components);
 local modColorPicker = shared.require(game.ReplicatedStorage.Library.UI.ColorPicker);
+local modStrings = shared.require(game.ReplicatedStorage.Library.Util.Strings);
 
 local WorkbenchClass = {};
 --==
@@ -94,9 +95,11 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 		end
 
 		local activeSkinId = storageItem.Values.ActiveSkin;
-		local activeUnlockableLib = activeSkinId and modItemUnlockablesLibrary:Find(activeSkinId) or nil;
-		local showSkinTint = activeUnlockableLib ~= nil and activeUnlockableLib.Tintable == true;
-		local showEmissiveTint = activeUnlockableLib ~= nil and activeUnlockableLib.EmissiveTint == true;
+		local refreshConfigActive;
+		local function getActiveUnlockableLib()
+			local currentSkinId = storageItem.Values.ActiveSkin;
+			return currentSkinId and modItemUnlockablesLibrary:Find(currentSkinId) or nil;
+		end
 
 		local customizableUnlockableLib = modItemUnlockablesLibrary:Find(activeSkinId or itemId);
 		local showCustomizableSkinTint = customizableUnlockableLib ~= nil and customizableUnlockableLib.Tintable == true;
@@ -267,16 +270,42 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 
 			local baseSkinFrame: Frame = mainFrame:WaitForChild("BaseSkins");
 
+			local function setSkinColors(skinColors)
+				local phantomValues = storageItem.PhantomValues;
+				if phantomValues == nil then
+					phantomValues = {};
+					storageItem.PhantomValues = phantomValues;
+				end
+				phantomValues.SkinColors = skinColors;
+			end
+
 			local function getUnlockedSkins()
 				local unlockedSkins = {};
+				local skinColors = {};
+
+				local function addUnlockedSkin(rawSkinId)
+					local skinId = rawSkinId;
+					local hexSuffix = modStrings.getHexSuffix(skinId);
+					if hexSuffix then
+						skinId = string.gsub(skinId, "%s*#%x+$", "");
+						local hex = string.lower((string.gsub(hexSuffix, "^#", "")));
+						if skinColors[skinId] == nil then
+							skinColors[skinId] = {};
+						end
+						skinColors[skinId][hex] = true;
+					end
+					unlockedSkins[skinId] = true;
+				end
+
 				if isClothing then
 					if storageItem.Values.Skins then
 						for _, skinId in pairs(storageItem.Values.Skins) do
-							unlockedSkins[skinId] = true;
+							addUnlockedSkin(skinId);
 						end
 					end
 
 					if not isCustomizableAccessory then
+						setSkinColors(skinColors);
 						return unlockedSkins;
 					end
 				end
@@ -306,6 +335,8 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 						end
 					end
 				end
+
+				setSkinColors(skinColors);
 				return unlockedSkins;
 			end
 
@@ -722,15 +753,23 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 						newLabel.Parent = baseSkinFrame;
 
 						local unlockableData = storageItem.Values.Skins or {};
+						local unlockableIds = {};
+						for _, skinId in pairs(unlockableData) do
+							local baseSkinId = skinId;
+							if modStrings.getHexSuffix(baseSkinId) then
+								baseSkinId = string.gsub(baseSkinId, "%s*#%x+$", "");
+							end
+							unlockableIds[baseSkinId] = true;
+						end
 						local chargesData = modData.Profile and modData.Profile.ItemUnlockables[itemId] or {};
 						local refreshButtonFuncs = {};
 						for b=1, #itemUnlockables do
 							local unlockItemLib = itemUnlockables[b];
 
-							local isUnlocked = table.find(unlockableData, unlockItemLib.Id);
+							local isUnlocked = unlockableIds[unlockItemLib.Id];
 							if unlockItemLib.Name == "Default" or unlockItemLib.Unlocked == true then
 								isUnlocked = true;
-							elseif typeof(unlockItemLib.Unlocked) == "string" and table.find(unlockableData, unlockItemLib.Unlocked) then
+							elseif typeof(unlockItemLib.Unlocked) == "string" and unlockableIds[unlockItemLib.Unlocked] then
 								isUnlocked = true;
 							end
 
@@ -761,10 +800,15 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 								txrLabel.ImageColor3 = isUnlocked and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(100, 100, 100);
 
 								local function refresh()
-									if storageItem.Values.ActiveSkin == nil and unlockItemLib.Name == "Default" then
+									local activeSkinId = storageItem.Values.ActiveSkin;
+									if activeSkinId and modStrings.getHexSuffix(activeSkinId) then
+										activeSkinId = string.gsub(activeSkinId, "%s*#%x+$", "");
+									end
+
+									if activeSkinId == nil and unlockItemLib.Name == "Default" then
 										selectedLabel.Visible = true;
 									else
-										selectedLabel.Visible = storageItem.Values.ActiveSkin == unlockableItemId;
+										selectedLabel.Visible = activeSkinId == unlockableItemId;
 									end
 								end
 								table.insert(refreshButtonFuncs, refresh);
@@ -815,10 +859,29 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 										return;
 									end
 
-									local oldActiveId = storageItem.Values.ActiveSkin;
+									local itemValues = storageItem.Values;
+									local oldActiveId = itemValues.ActiveSkin;
 									local setSkinId = unlockableItemId;
-									if storageItem.Values.ActiveSkin == unlockableItemId then
+
+									local activeBaseSkinId = itemValues.ActiveSkin;
+									if activeBaseSkinId and modStrings.getHexSuffix(activeBaseSkinId) then
+										activeBaseSkinId = string.gsub(activeBaseSkinId, "%s*#%x+$", "");
+									end
+									if activeBaseSkinId == unlockableItemId then
 										setSkinId = "None";
+									end
+
+									if setSkinId ~= "None" then
+										local colorSkinIds = {};
+										for _, skinId in pairs(itemValues.Skins or {}) do
+											local skinIdStr = tostring(skinId);
+											if skinIdStr:sub(1, #setSkinId + 1) == setSkinId.."#" then
+												table.insert(colorSkinIds, skinIdStr);
+											end
+										end
+										if #colorSkinIds > 0 then
+											setSkinId = colorSkinIds[math.random(1, #colorSkinIds)];
+										end
 									end
 
 									local rPacket = remoteCustomizationData:InvokeServer("setbaseskin", {
@@ -829,17 +892,18 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 
 									if rPacket and rPacket.Success then
 										if setSkinId == "None" then
-											storageItem.Values.ActiveSkin = nil;
+											itemValues.ActiveSkin = nil;
 										else
-											storageItem.Values.ActiveSkin = setSkinId;
+											itemValues.ActiveSkin = setSkinId;
 										end
 									end
 
-									isCustomizableAccessory = modCustomizationData.IsCustomizableAccessory(storageItem.Values.ActiveSkin or itemId);
+									isCustomizableAccessory = modCustomizationData.IsCustomizableAccessory(itemValues.ActiveSkin or itemId);
 
 									for a=1, 5, 0.1 do
 										storageItem = modData.GetItemById(storageItem.ID);
-										if storageItem.Values.ActiveSkin ~= oldActiveId then break; end;
+										itemValues = storageItem.Values;
+										if itemValues.ActiveSkin ~= oldActiveId then break; end;
 										task.wait(0.1);
 									end
 
@@ -848,7 +912,7 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 										ItemId = itemId;
 										Index = 1;
 										Values = {
-											ActiveSkin = storageItem.Values.ActiveSkin;
+											ActiveSkin = itemValues.ActiveSkin;
 										};
 									});
 
@@ -857,6 +921,8 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 											refreshButtonFuncs[c]();
 										end
 									end
+
+									refreshConfigActive();
 								end)
 
 								unlockButton.Parent = baseSkinFrame;
@@ -970,7 +1036,6 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 
 			-- MARK: function declarations;
 			local newSelection;
-			local refreshConfigActive;
 
 			local markForSave = false;
 			
@@ -1086,7 +1151,7 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 
 
 			-- MARK: OpenColorCustomizations;
-			local function OpenColorCustomizations(onSelectFunc)
+			local function OpenColorCustomizations(onSelectFunc, unlockedHexList)
 				local customColors = modData:GetFlag("CustomColors");
 				local colorGroupOptionsList = {
 					"ColorPickerLabel";
@@ -1165,7 +1230,7 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 						colorFrame.NameTag.Visible = false;
 						colorFrame.Parent = optionButton;
 						
-						colorPickerObj:SetUnlocked(customColors and customColors.Unlocked);
+						colorPickerObj:SetUnlocked(unlockedHexList or (customColors and customColors.Unlocked));
 						function colorPickerObj:OnColorSelect(selectColor, colorName, colorLabel)
 							if colorLabel:FindFirstChild("LockedTemplate") then
 								Debugger:StudioWarn("Selection locked");
@@ -1573,7 +1638,23 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 				interface:PlayButtonClick();
 
 				markForSave = true;
-				OpenColorCustomizations(OnColorSelect);
+
+				local unlockedHexList = nil;
+				local activeUnlockableLib = getActiveUnlockableLib();
+				if activeUnlockableLib and activeUnlockableLib.BaseColorPalette then
+					local activeSkinId = storageItem.Values.ActiveSkin;
+					if activeSkinId then
+						if modStrings.getHexSuffix(activeSkinId) then
+							activeSkinId = string.gsub(activeSkinId, "%s*#%x+$", "");
+						end
+
+						local phantomValues = storageItem.PhantomValues;
+						local skinColors = phantomValues and phantomValues.SkinColors;
+						unlockedHexList = skinColors and skinColors[activeSkinId];
+					end
+				end
+
+				OpenColorCustomizations(OnColorSelect, unlockedHexList);
 				refreshConfigActive();
 			end)
 
@@ -2250,12 +2331,16 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 				local customizeOptionsAvailable = 0;
 
 				if isClothing and not isCustomizableAccessory then
+					local activeUnlockableLib = getActiveUnlockableLib();
+					local showSkinTint = activeUnlockableLib ~= nil and activeUnlockableLib.Tintable == true;
+					local showEmissiveTint = activeUnlockableLib ~= nil and activeUnlockableLib.EmissiveTint == true;
+
 					editPanel.HWLine.Visible = false;
 					editPanel.IMLine.Visible = false;
 					editPanel.MCLine.Visible = false;
 					editPanel.FNLine.Visible = false;
 
-					editPanel.ColorFrame.Visible = activeUnlockableLib and activeUnlockableLib.IsColorable;
+					editPanel.ColorFrame.Visible = activeUnlockableLib and (activeUnlockableLib.IsColorable or activeUnlockableLib.BaseColorPalette);
 					if editPanel.ColorFrame.Visible then customizeOptionsAvailable += 1; end;
 
 					editPanel.SkinTintFrame.Visible = showSkinTint;
@@ -2267,7 +2352,7 @@ function WorkbenchClass.init(interface: InterfaceInstance, workbenchWindow: Inte
 					local hiddenFrames = {
 						"SkinFrame"; "SkinColorFrame"; "SkinOffsetFrame"; "SkinScaleFrame";
 						"SkinTransparencyFrame"; "TransparencyFrame"; "ReflectanceFrame";
-						"MaterialFrame"; "PartOffsetFrame"; "PartScaleFrame";
+						"MaterialFrame"; "PartOffsetFrame"; "PartScaleFrame"; "SkinBaseColorFrame";
 					};
 					for a=1, #hiddenFrames do
 						local f = editPanel:FindFirstChild(hiddenFrames[a]);
