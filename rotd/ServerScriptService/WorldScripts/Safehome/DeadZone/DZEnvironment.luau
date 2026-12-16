@@ -17,7 +17,7 @@ local isNearPath: (x: number, z: number, margin: number) -> boolean;
 local STRUCTURE_CLEARANCE = 24;
 local isNearStructure: (x: number, z: number) -> boolean;
 
---== Surface
+--==MARK: Surface
 local SURFACE_OFFSET = 0;
 local RAYCAST_ORIGIN_HEIGHT = 200;
 local RAYCAST_DISTANCE = 400;
@@ -57,7 +57,7 @@ end
 
 --== Seasonal changes
 
---== Foliage
+--==MARK: Foliage
 local TREE_CLUSTERS_MIN = 2;
 local TREE_CLUSTERS_MAX = 5;
 local TREE_CLUSTER_RADIUS_MIN = 30;
@@ -174,7 +174,7 @@ local function spawnTreesOnChunk(baseplate: Part, cx: number, cz: number)
     end
 end
 
---== Boulders
+--==MARK: Boulders
 local BOULDER_MAX_PER_CHUNK = 3;
 local BOULDER_SIZE_MIN = 40;
 local BOULDER_SIZE_MAX = 200;
@@ -264,7 +264,7 @@ local function spawnBouldersOnChunk(baseplate: Part, cx: number, cz: number)
     end
 end
 
---== Terrain
+--==MARK: Terrain
 local TERRAIN_SPAWN_CHANCE = 0.33;
 local TERRAIN_HEIGHT_THRESHOLD = 0.1;
 local TERRAIN_HEIGHT_SCALE = 60;
@@ -344,6 +344,10 @@ local function spawnTerrainOnChunk(baseplate: Part, cx: number, cz: number)
 
     local validCorners: { { dx: number, dz: number, height: number } } = {};
     for _, corner in ipairs(TERRAIN_CORNERS) do
+        if DeadZone.isReservedChunk(cx + corner.dx, cz + corner.dz) then
+            continue;
+        end
+
         local heightValue = DeadZone.Chunks.getHeightValue(cx + corner.dx, cz + corner.dz);
         if heightValue > TERRAIN_HEIGHT_THRESHOLD then
             table.insert(validCorners, { dx = corner.dx, dz = corner.dz, height = heightValue });
@@ -373,7 +377,7 @@ local function spawnTerrainOnChunk(baseplate: Part, cx: number, cz: number)
     part.Parent = baseplate;
 end
 
---== Paths
+--== MARK: Paths
 local PATH_PIECE_SPACING = 50;
 local PATH_WIDTH = 64;
 local PATH_JITTER = 16;

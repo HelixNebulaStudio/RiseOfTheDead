@@ -40,6 +40,7 @@ local remoteTweakItem = modRemotesManager:Get("TweakItem");
 local remotePolishTool = modRemotesManager:Get("PolishTool");
 local remoteWorkbenchService = modRemotesManager:Get("WorkbenchService");
 local remoteEquipmentClass = modRemotesManager:Get("EquipmentClass");
+local remoteUpgradeStorage = modRemotesManager:Get("UpgradeStorage");
 
 local debounceCache = {};
 --== Script;
@@ -1646,4 +1647,39 @@ function remotePolishTool.OnServerInvoke(player, interactPart, action, arg)
 	debounceCache[player.Name]=nil;
 
 	return;
+end
+
+--MARK: Storage Upgrade
+function remoteUpgradeStorage.OnServerInvoke(player, storageId)
+	local profile = modProfile:Get(player);
+	local playerSave = profile and profile:GetActiveSave();
+	local storage = storageId and shared.modStorage.Get(storageId, player);
+	
+	if storage and storage.Expandable and storage.Size < storage.MaxSize then
+		local newSize = storage.Size+1;
+		local cost = modWorkbenchLibrary.StorageCost(storageId, storage.Size, storage.Page or 1);
+		local playerCurrency = playerSave and playerSave.GetStat and playerSave:GetStat("Perks");
+		
+		if playerCurrency-cost >= 0 then
+			playerSave:AddStat("Perks", -cost);
+
+			modAnalyticsService:Sink{
+				Player=player;
+				Currency=modAnalyticsService.Currency.Perks;
+				Amount=cost;
+				EndBalance=playerSave:GetStat("Perks");
+				ItemSKU="StorageUpgrade";
+			};
+
+			storage.Size = newSize;
+			storage.OnChanged:Fire(storage);
+			
+			profile:AddPlayPoints(cost*10, "Sink:Perks");
+			return storage:Shrink();
+		else
+			return 2;
+		end
+	else
+		return 1;
+	end	
 end

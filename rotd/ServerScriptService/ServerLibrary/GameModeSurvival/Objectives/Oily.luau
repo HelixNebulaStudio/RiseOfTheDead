@@ -30,8 +30,10 @@ function Objective:Begin()
 	local bossList = {};
 	
 	local npcClass: NpcClass = self.Controller:SpawnEnemy("Oily", {
+		IgnoreLimit = true;
 		Level = self.Controller:GetWaveLevel();
 	});
+	if npcClass == nil then return end;
 	
 	npcClass.Properties.IsBoss = true;
 	npcClass.Humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Subject;

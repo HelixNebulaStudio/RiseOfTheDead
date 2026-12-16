@@ -478,6 +478,19 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 		return;
 	end
 
+	local lastDangerLevel = nil;
+	interface.Garbage:Tag(localPlayer:GetAttributeChangedSignal("DangerLevel"):Connect(function()
+		local dangerLevel = localPlayer:GetAttribute("DangerLevel") or 0;
+		if dangerLevel <= 0 then return end;
+		if dangerLevel == lastDangerLevel then return end;
+		lastDangerLevel = dangerLevel;
+
+		local mapWindow = interface:GetWindow("MapMenu");
+		if mapWindow == nil then return end;
+
+		mapWindow.Binds.PopupLocationText(`Danger Level {dangerLevel}`);
+	end))
+
 end
 
 return interfacePackage;

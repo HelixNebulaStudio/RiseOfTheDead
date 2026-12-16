@@ -34,12 +34,14 @@ local Modifiers = {};
 
 local STORAGE_ID = "survivalrewards";
 local WAVE_REWARD_CYCLE = 5;
+local MAX_ENEMY_NPCS = 25;
 --==
 Survival.OnWaveChanged = shared.EventSignal.new("OnWaveChanged");
 Survival.OnSurvivalNpcSpawn = shared.EventSignal.new("OnSurvivalNpcSpawn");
 Survival.OnSurvivalNpcDeath = shared.EventSignal.new("OnSurvivalNpcDeath");
 Survival.Active = nil;
 Survival.RunIndex = 1;
+Survival.MaxEnemyNpcClasses = MAX_ENEMY_NPCS;
 
 function Survival.onRequire()
 	shared.modEventService:OnInvoked("Storage_OnOpen", function(event: EventPacket, ...)
@@ -152,6 +154,7 @@ function Survival.new()
 		Characters = {};
 		
 		EnemyNpcClasses = {};
+		MaxEnemyNpcClasses = MAX_ENEMY_NPCS;
 		EnemiesSpawned = 0;
 		
 		Wave = 1;
@@ -453,6 +456,11 @@ end
 
 function Survival:SpawnEnemy(npcName, paramPacket)
 	paramPacket = paramPacket or {};
+
+	local maxEnemyNpcClasses = self.MaxEnemyNpcClasses or MAX_ENEMY_NPCS;
+	if #self.EnemyNpcClasses >= maxEnemyNpcClasses and paramPacket.IgnoreLimit ~= true then
+		return nil;
+	end
 	
 	local spawnCf = paramPacket.SpawnCFrame or self.BasicEnemySpawns[math.random(1, #self.BasicEnemySpawns)].CFrame;
 	local level = math.max((paramPacket.Level or 1) + math.random(-2, 0), 1);

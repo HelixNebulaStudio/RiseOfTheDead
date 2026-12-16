@@ -37,10 +37,11 @@ function Objective:Tick()
     local activeEnemyCount = #liveEnemies;
     
 	local canSpawn = true;
-    if tick()-self.LastSpawnTick <= math.min(math.max(self.Controller.IsHard and 0.3 or 0.5, activeEnemyCount/40), 1) then
+    if tick()-self.LastSpawnTick <= (self.Controller.IsHard and 0.3 or 0.5)
+	and activeEnemyCount >= self.Controller.MaxEnemyNpcClasses/2 then
         canSpawn = false;
     end
-    if activeEnemyCount > 40 then
+    if activeEnemyCount >= self.Controller.MaxEnemyNpcClasses then
         canSpawn = false;
     end
 	if self.PauseTick and tick() < self.PauseTick then

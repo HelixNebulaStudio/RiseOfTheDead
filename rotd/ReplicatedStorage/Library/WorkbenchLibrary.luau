@@ -1,5 +1,6 @@
 local Debugger = require(game.ReplicatedStorage.Library.Debugger).new(script);
 --==
+local modItemDisplayLibrary = shared.require(game.ReplicatedStorage.Library.ItemDisplayLibrary);
 
 local WorkbenchLibrary = {}
 
@@ -1054,5 +1055,12 @@ WorkbenchLibrary.BlueprintReplies = setmetatable({
 	"Blueprint is Disabled";
 	"Unknown Issue";
 };});
+
+function WorkbenchLibrary.onRequire()
+	for itemId, info in pairs(WorkbenchLibrary.ItemAppearance) do
+		info.Id = itemId;
+		modItemDisplayLibrary:Add(info);
+	end
+end
 
 return WorkbenchLibrary;

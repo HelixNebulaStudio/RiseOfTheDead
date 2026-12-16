@@ -244,7 +244,7 @@ function Objective:Tick()
 
 		local canSpawn = true;
 
-		if #controller.EnemyNpcClasses >= 30 then
+		if #controller.EnemyNpcClasses >= controller.MaxEnemyNpcClasses then
 			canSpawn = false;
 		end
 

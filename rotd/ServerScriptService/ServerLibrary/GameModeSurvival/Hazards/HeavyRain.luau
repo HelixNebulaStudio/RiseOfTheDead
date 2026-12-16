@@ -63,6 +63,7 @@ function Hazard:Tick()
 				Level = math.min(self.Controller.Wave-1, self.Controller.PeekPlayerLevel);
 				SpawnCFrame = spawnCf;
 			});
+			if npcClass == nil then return end;
 
 			npcClass.Character:SetAttribute("EntityHudHealth", true);
 			Debugger:Warn("Spawned fog entity",self.HazardSpawns);

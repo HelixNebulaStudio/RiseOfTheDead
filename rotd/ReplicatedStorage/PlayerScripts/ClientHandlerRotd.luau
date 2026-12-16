@@ -6,6 +6,8 @@ local modBranchConfigurations = shared.require(game.ReplicatedStorage.Library.Br
 local modRemotesManager = shared.require(game.ReplicatedStorage.Library.RemotesManager);
 local modClientGuis = shared.require(game.ReplicatedStorage.PlayerScripts.ClientGuis);
 
+local modItemInterface = shared.require(game.ReplicatedStorage.Library.UI.ItemInterfaceRotd);
+
 local ClientHandler = {};
 --==
 

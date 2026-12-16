@@ -600,6 +600,7 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 		end
 		
 		local layerName = localPlayerClass:GetMapLocation();
+		local locationStr = "";
 		if layerName then
 			if layerName ~= activeLayer then
 				local frameData = layerFrames[layerName];
@@ -639,7 +640,7 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 				
 				binds.PopupLocationText(layerName);
 			end
-			locationLabel.Text = "Wrighton Dale, ".. modBranchConfigurations.WorldName..", "..layerName;
+			locationStr = "Wrighton Dale, ".. modBranchConfigurations.WorldName..", "..layerName;
 			activeLayer = layerName;
 			
 		else
@@ -657,9 +658,16 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 					mapObj:Update();
 				end
 			end
-			locationLabel.Text = "Wrighton Dale, "..(modBranchConfigurations.GetWorldDisplayName(modBranchConfigurations.WorldName) or "");
+			locationStr = "Wrighton Dale, "..(modBranchConfigurations.GetWorldDisplayName(modBranchConfigurations.WorldName) or "");
 			
 		end
+
+		local dangerLvl = localPlayer:GetAttribute("DangerLevel");
+		if dangerLvl and dangerLvl > 0 then
+			locationStr = `{locationStr}, Danger Level {dangerLvl}`;
+		end
+
+		locationLabel.Text = locationStr;
 		
 		if not mapMenu.Visible then return end;
 		for lN, _ in pairs(layerFrames) do

@@ -729,7 +729,7 @@ function Raid:SpawnEnemy(npcName, paramPacket)
 	paramPacket = paramPacket or {};
 	local spawnCf = paramPacket.SpawnCFrame;
 
-	if #self.EnemyClassInstances > self.Objective.EnemyCap then
+	if #self.EnemyClassInstances >= self.Objective.EnemyCap then
 		local playerPositions = {};
 
 		for _, player in pairs(self.Players) do
@@ -737,40 +737,68 @@ function Raid:SpawnEnemy(npcName, paramPacket)
 			table.insert(playerPositions, playerClass:GetCFrame().Position);
 		end
 
-		local function filterFunc(npcClass: NpcClass)
-			local reRespawnThreshold = #self.EnemyClassInstances > 100 and 1 or #self.EnemyClassInstances > 50 and 3 or 6;
-			if npcClass.LastRespawnTick and (tick() - npcClass.LastRespawnTick) < reRespawnThreshold then return false; end;
-			if modVector.distanceSqrdXZ(npcClass:GetCFrame().Position, spawnCf.Position) <= 4096 then return false; end;
-			return npcClass.Name == npcName;
+		if #playerPositions <= 0 then return end;
+
+		local reRespawnThreshold = #self.EnemyClassInstances > 100 and 1 or #self.EnemyClassInstances > 50 and 3 or 6;
+
+		local raidEnemySet = {};
+		for a=1, #self.EnemyClassInstances do
+			raidEnemySet[self.EnemyClassInstances[a]] = true;
 		end
-		local npcClass: NpcClass = shared.modNpcs.Octree:GetFurthestNodeFromPoints(playerPositions, filterFunc) :: NpcClass;
-		if npcClass then
-			
-			for a=#self.ActiveChunks, 1, -1 do
-				local chunk = self.ActiveChunks[a];
-				if chunk.EnemyList == nil or chunk.EnemyList[npcClass] == nil then continue end;
 
-				chunk.EnemyList[npcClass] = nil;
-
-				if next(chunk.EnemyList) == nil then
-					self:_DeactivateChunk(chunk);
-					--Debugger:StudioLog(`Chunk ({chunk.Index}) resetted.`);
-				end
-				break;
+		local function isEligible(npcClass: NpcClass, ignoreCooldown: boolean, ignoreDistance: boolean)
+			if not raidEnemySet[npcClass] then return false end;
+			if npcClass.HealthComp.IsDead then return false end;
+			if not ignoreCooldown and npcClass.LastRespawnTick and (tick() - npcClass.LastRespawnTick) < reRespawnThreshold then
+				return false;
 			end
-			if paramPacket.Chunk then
-				paramPacket.Chunk.EnemyList[npcClass] = true;
+			if not ignoreDistance and modVector.distanceSqrdXZ(npcClass:GetCFrame().Position, spawnCf.Position) <= 4096 then
+				return false;
 			end
-			npcClass:Respawn(spawnCf);
-
-			local targetHandlerComp = npcClass:GetComponent("TargetHandler");
-			if targetHandlerComp then
-				for a=1, #self.Players do
-					targetHandlerComp:AddTarget(self.Players[a].Character);
-				end
-			end
-			--Debugger:StudioLog(`Respawned {npcClass.Name} ({npcClass.Id})`);
+			return true;
 		end
+
+		local filterStages = {
+			function(npcClass: NpcClass) return isEligible(npcClass, false, false) and npcClass.Name == npcName end;
+			function(npcClass: NpcClass) return isEligible(npcClass, true, false) and npcClass.Name == npcName end;
+			function(npcClass: NpcClass) return isEligible(npcClass, true, true) and npcClass.Name == npcName end;
+			function(npcClass: NpcClass) return isEligible(npcClass, true, true) end;
+		}
+
+		local npcClass: NpcClass = nil;
+		for a=1, #filterStages do
+			npcClass = shared.modNpcs.Octree:GetFurthestNodeFromPoints(playerPositions, filterStages[a]) :: NpcClass;
+			if npcClass then break end;
+		end
+
+		if npcClass == nil then
+			return;
+		end
+
+		for a=#self.ActiveChunks, 1, -1 do
+			local chunk = self.ActiveChunks[a];
+			if chunk.EnemyList == nil or chunk.EnemyList[npcClass] == nil then continue end;
+
+			chunk.EnemyList[npcClass] = nil;
+
+			if next(chunk.EnemyList) == nil then
+				self:_DeactivateChunk(chunk);
+			end
+			break;
+		end
+		if paramPacket.Chunk then
+			paramPacket.Chunk.EnemyList[npcClass] = true;
+		end
+		npcClass:Respawn(spawnCf);
+
+		local targetHandlerComp = npcClass:GetComponent("TargetHandler");
+		if targetHandlerComp then
+			for a=1, #self.Players do
+				targetHandlerComp:AddTarget(self.Players[a].Character);
+			end
+		end
+
+		return;
 	end
 
 	if self.Objective.Id == "Eliminate" then

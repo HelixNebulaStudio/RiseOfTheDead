@@ -147,7 +147,7 @@ function Objective:Tick()
 		return true;
 	end
 	
-	if tick()-self.LastZombieSpawn >= 1 and #self.Controller.EnemyNpcClasses <= 50 and tick() < self.EndTime then
+	if tick()-self.LastZombieSpawn >= 1 and #self.Controller.EnemyNpcClasses < self.Controller.MaxEnemyNpcClasses and tick() < self.EndTime then
 		self.LastZombieSpawn = tick();
 		
 		local enemyName = self.Controller:PickEnemy();

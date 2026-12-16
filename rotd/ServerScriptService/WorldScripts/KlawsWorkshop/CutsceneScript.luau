@@ -77,7 +77,6 @@ return function(CutsceneSequence)
 		end
 		
 		modConfigurations.Set("BaseWoundedDuration", 60);
-		CutsceneSequence:NextScene("starting");
 
 		local chain1Destructible: DestructibleInstance = modDestructibles.getOrNew(gameObjects.Chains1.Destructible);
 		chain1Destructible.OnDestroy:Connect(function() 
@@ -104,6 +103,7 @@ return function(CutsceneSequence)
 				task.wait(0.3);
 			end
 		end)
+		chain1Destructible:SetEnabled(true);
 
 		local liftDestructible: DestructibleInstance = modDestructibles.getOrNew(gameObjects.LiftChains.Destructible);
 		liftDestructible.OnDestroy:Connect(function() 
@@ -131,7 +131,9 @@ return function(CutsceneSequence)
 			game.Debris:AddItem(model.Part1, 0);
 			game.Debris:AddItem(model.Part2, 0);
 		end)
+		liftDestructible:SetEnabled(true);
 
+		CutsceneSequence:NextScene("starting");
 		--MARK: Game Doors
 		
 		local startDoorModel = gameObjects:WaitForChild("StartArmoredDoor");

@@ -1538,12 +1538,14 @@ function library.onRequire()
 		Id="lootTier2";
 		Name="Tier 2 Environment Loot";
 		Rewards={
-			{ItemId="colorcustom"; Quantity=1; Chance=1;};
-			{ItemId="lantern"; Quantity=1; Chance=1;};
+			{ItemId="ammobox"; Quantity=1; Chance=1;};
+			
+			{ItemId="lantern"; Quantity=1; Chance=1/2;};
+			{ItemId="colorcustom"; Quantity=1; Chance=1/2;};
 
-			{ItemId="zricerahornbp"; Quantity=1; Chance=1;};
-			{ItemId="vexlingbp"; Quantity=1; Chance=1;};
-			{ItemId="nekronparticulatecachebp"; Quantity=1; Chance=1;};
+			{ItemId="zricerahornbp"; Quantity=1; Chance=1/3;};
+			{ItemId="vexlingbp"; Quantity=1; Chance=1/3;};
+			{ItemId="nekronparticulatecachebp"; Quantity=1; Chance=1/3;};
 		};
 	};
 

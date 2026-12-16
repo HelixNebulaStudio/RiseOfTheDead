@@ -964,7 +964,7 @@ function library.onRequire()
 		Upgrades={
 			{DataTag="D"; Name="Damage"; Syntax="Upgrade Damage"; MaxLevel=10; BaseCost=10; MaxCost=100; BaseValue=0.05; MaxValue=0.1; TweakBonus=0.1; Scaling=library.ScalingStyle.NaturalCurve; Rate=1.5;};
 		};
-	}
+	};
 
 	library:Add{
 		Id="bowammocapmod";
@@ -981,7 +981,7 @@ function library.onRequire()
 		Upgrades={
 			{DataTag="AC"; Name="Ammo Capacity"; Syntax="Upgrade Ammo Capacity"; MaxLevel=10; BaseCost=5; MaxCost=50; BaseValue=0.3; MaxValue=1.5; TweakBonus=0.5; Scaling=library.ScalingStyle.NaturalCurve; Rate=1;};
 		};
-	}
+	};
 
 	library:Add{
 		Id = "bowricochetmod";
@@ -998,7 +998,43 @@ function library.onRequire()
 		Upgrades = {
 			{DataTag="R"; Name="Radius"; Syntax="Increase Scan Radius"; ValueType="Normal"; MaxLevel=8; BaseCost=10; MaxCost=100; BaseValue=16; MaxValue=64; TweakBonus=6; Scaling=library.ScalingStyle.Linear;};
 		};
-	}
+	};
+
+	library:Add{
+		Id = "bowfeatherstepmod";
+		Name = "Bow Featherstep";
+		Desc = "Jumping and focusing allows you to temporarily hover over ground.";
+		Icon = "rbxassetid://83679849976591";
+		BaseTier = 2;
+		Tier = 2;
+		Stackable = false;
+		Type = {"Bow"};
+		EffectTrigger = library.EffectTrigger.Passive;
+		Module = script.BowFeatherstep;
+		Category = "Rare Mods";
+		Upgrades = {
+			{DataTag="D"; Name="Duration"; Syntax="Increase Hover Duration"; ValueType="Normal"; MaxLevel=5; BaseCost=10; MaxCost=100; BaseValue=4; MaxValue=20; TweakBonus=2; Scaling=library.ScalingStyle.Linear;};
+			{DataTag="CD"; Name="Cooldown"; Syntax="Reduce Cooldown"; Prefix=""; Suffix="s"; ValueType="Normal"; MaxLevel=5; BaseCost=10; MaxCost=100; BaseValue=12; MaxValue=4; TweakBonus=1; Scaling=library.ScalingStyle.Linear;};
+		};
+	};
+
+	library:Add{
+		Id = "arrowriflingmod";
+		Name = "Arrow Rifling";
+		Desc = "Target further away take additional <b>Premod Damage</b> per 100 units, starting from 100 units away.";
+		Icon = "rbxassetid://88370285319536";
+		BaseTier = 1;
+		Tier = 1;
+		Stackable = false;
+		Type = {"Bow"};
+		EffectTrigger = library.EffectTrigger.Passive;
+		Module = script.ArrowRifling;
+		Category = "Rare Mods";
+		Upgrades = {
+			{DataTag="D"; Name="Damage"; Syntax="Increase Damage / 100 units"; MaxLevel=10; BaseCost=10; MaxCost=100; BaseValue=0.05; MaxValue=0.1; TweakBonus=0.01; Scaling=library.ScalingStyle.NaturalCurve; Rate=1.5;};
+		};
+	};
+	
 
 	-- MARK: Bolt mods;
 	library:Add{

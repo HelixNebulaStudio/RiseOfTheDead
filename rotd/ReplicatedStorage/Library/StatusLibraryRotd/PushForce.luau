@@ -28,7 +28,8 @@ function statusPackage.BindApply(statusClass: StatusClassInstance)
             Velocity = velocity;
             MaxForce = statusClass.Values.MaxForce or Vector3.one*math.huge;
         };
-        characterProperties.BodyVelocity:Set(statusClass.Uid, newVel, 5);
+        local charBodyVelocity = characterProperties.BodyVelocity;
+        charBodyVelocity:Set(statusClass.Uid, newVel, charBodyVelocity.Priority.CustomImpulse);
         characterProperties.BodyLockToCam = true;
 
         return 

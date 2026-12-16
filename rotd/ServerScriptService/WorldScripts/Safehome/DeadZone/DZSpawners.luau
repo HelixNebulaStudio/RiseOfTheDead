@@ -1,5 +1,7 @@
 local Debugger = require(game.ReplicatedStorage.Library.Debugger).new(script);
 --==
+local RunService = game:GetService("RunService");
+
 local modRaycastUtil = shared.require(game.ReplicatedStorage.Library.Util.RaycastUtil);
 local modGlobalVars = shared.require(game.ReplicatedStorage.GlobalVariables);
 
@@ -7,83 +9,125 @@ local DeadZoneSpawners = {};
 local DeadZone = nil;
 
 --== Zombie spawning
-local ZOMBIE_SPAWN_INTERVAL = 10;
-local ZOMBIE_MAX_PER_CHUNK = 5;
-local ZOMBIE_MAX_TOTAL = 35;
-local ZOMBIE_SPAWN_BATCH = 3;
-local ZOMBIE_SPAWN_EDGE_MARGIN = 32;
-local ZOMBIE_SPAWN_HEIGHT = 3;
+local ZOMBIE_MAX_TOTAL = 20;
+local DANGER_LEVEL_DISTANCE = 256;
+local DANGER_LEVEL_SCALE = 1.4;
+local SPAWN_INTERVAL = 5;
 
-local ZOMBIE_SPAWN_MAX_PLAYER_DISTANCE = 400;
-local ZOMBIE_SPAWN_MIN_PLAYER_DISTANCE = 100;
+local ZOMBIE_SPAWN_MIN_DISTANCE = 100;
+local ZOMBIE_SPAWN_MAX_DISTANCE = 250;
 local ZOMBIE_SPAWN_ATTEMPTS = 8;
 local ZOMBIE_SPAWN_VISION_SIZE = Vector3.new(4, 6, 4);
+local ZOMBIE_SPAWN_RAY_HEIGHT = 100;
+local ZOMBIE_SPAWN_RAY_RANGE = 200;
 
-local PATH_FALLOFF_DIST = 400;
-local PATH_MIN_WEIGHT = 0.01;
+local ZOMBIE_DESPAWN_DISTANCE = 400;
+local ZOMBIE_DESPAWN_VISION_SIZE = Vector3.new(4, 6, 4);
+
+local PERMIN = 60/SPAWN_INTERVAL;
+
+local SPAWN_TABLE = {
+    ["Zombie"] = {BaseChance=1; ChancePerDangerLevel=0; };
+    ["Leaper"] = {BaseChance=0.5; ChancePerDangerLevel=0; };
+    ["Ticks"] = {BaseChance=0.2; ChancePerDangerLevel=0.04; };
+    ["Heavy"] = {BaseChance=0.2; ChancePerDangerLevel=0.02; };
+
+    ["The Prisoner"] = {BaseChance=0.2/PERMIN; ChancePerDangerLevel=0.02; MinDangerLevel=2; CooldownRange=NumberRange.new(20, 100); };
+    ["Tank"] = {BaseChance=0.18/PERMIN; ChancePerDangerLevel=0.02; MinDangerLevel=2; CooldownRange=NumberRange.new(20, 100); };
+    ["Fumes"] = {BaseChance=0.16/PERMIN; ChancePerDangerLevel=0.02; MinDangerLevel=2; CooldownRange=NumberRange.new(20, 100); };
+    
+    ["Zricera"] = {BaseChance=0.1/PERMIN; ChancePerDangerLevel=0.02; MinDangerLevel=5; CooldownRange=NumberRange.new(300, 600); };
+    ["Vexeron"] = {BaseChance=0.1/PERMIN; ChancePerDangerLevel=0.01; MinDangerLevel=5; CooldownRange=NumberRange.new(300, 600); };
+};
+
+local COOLDOWN_REGION_SIZE = 4096;
 
 local spawnRandom = Random.new();
+local spawnCooldowns: { [string]: { [string]: number } } = {};
 
-local chunkZombies: { [string]: { NpcClass } } = {};
+local function getCooldownRegionKey(pos: Vector3): string
+    local regionX = math.floor(pos.X / COOLDOWN_REGION_SIZE);
+    local regionZ = math.floor(pos.Z / COOLDOWN_REGION_SIZE);
+    return regionX .. ":" .. regionZ;
+end
 
-local function getNearestPathPoint(px: number, pz: number): (number, number)
-    local homes = DeadZone.SAFEHOME_CHUNKS;
-    local count = #homes;
-    if count == 0 then
-        return px, pz;
+local function startSpawnCooldown(spawnName: string, entry, regionKey: string)
+    local cooldownRange = entry.CooldownRange;
+    if cooldownRange == nil then
+        return;
     end
-    if count == 1 then
-        local home = homes[1];
-        return home.X, home.Y;
+
+    local cooldownExpireTime = os.clock() + spawnRandom:NextNumber(cooldownRange.Min, cooldownRange.Max);
+    
+    local regionCooldowns = spawnCooldowns[regionKey];
+    if regionCooldowns == nil then
+        regionCooldowns = {};
+        spawnCooldowns[regionKey] = regionCooldowns;
+
+        cooldownExpireTime -= cooldownRange.Min;
     end
 
-    local bestX, bestZ = px, pz;
-    local bestDist = math.huge;
-    for i = 1, count - 1 do
-        local a = homes[i];
-        for j = i + 1, count do
-            local b = homes[j];
-            local abx, abz = b.X - a.X, b.Y - a.Y;
-            local lengthSq = abx * abx + abz * abz;
+    regionCooldowns[spawnName] = cooldownExpireTime;
+end
 
-            local t = 0;
-            if lengthSq > 0 then
-                t = math.clamp(((px - a.X) * abx + (pz - a.Y) * abz) / lengthSq, 0, 1);
-            end
+local function isSpawnOnCooldown(spawnName: string, entry, regionKey: string): boolean
+    if entry.CooldownRange == nil then
+        return false;
+    end
 
-            local qx, qz = a.X + abx * t, a.Y + abz * t;
-            local dx, dz = px - qx, pz - qz;
-            local distance = math.sqrt(dx * dx + dz * dz);
-            if distance < bestDist then
-                bestDist = distance;
-                bestX, bestZ = qx, qz;
-            end
+    local regionCooldowns = spawnCooldowns[regionKey];
+    if regionCooldowns == nil then
+        if not RunService:IsStudio() then
+            startSpawnCooldown(spawnName, SPAWN_TABLE[spawnName], regionKey);
+            return true;
+        end
+
+        return false;
+    end
+
+    local expiresAt = regionCooldowns[spawnName];
+    return expiresAt ~= nil and os.clock() < expiresAt;
+end
+
+local function rollSpawnName(dangerLevel: number, regionKey: string): string
+    local candidates = {};
+    local totalWeight = 0;
+
+    for name, entry in pairs(SPAWN_TABLE) do
+        if entry.MinDangerLevel ~= nil and dangerLevel < entry.MinDangerLevel then
+            continue;
+        end
+
+        if isSpawnOnCooldown(name, entry, regionKey) then
+            continue;
+        end
+
+        local weight = math.max(entry.BaseChance + entry.ChancePerDangerLevel * dangerLevel, 0);
+        if weight > 0 then
+            table.insert(candidates, {Name = name; Weight = weight; });
+            totalWeight += weight;
         end
     end
 
-    return bestX, bestZ;
-end
-
-local function getPlayerPathSegments(): { { ax: number, az: number, bx: number, bz: number } }
-    local segments = {};
-    for player in pairs(DeadZone.realPlayers) do
-        local character = player.Character;
-        if character == nil then continue end;
-
-        local rootPart = character:FindFirstChild("HumanoidRootPart");
-        if rootPart == nil or not rootPart:IsA("BasePart") then continue end;
-
-        local cx, cz = DeadZone.getChunkCoord(rootPart.Position);
-        local pathX, pathZ = getNearestPathPoint(cx, cz);
-        table.insert(segments, { ax = cx, az = cz, bx = pathX, bz = pathZ });
+    if totalWeight <= 0 then
+        return "Zombie";
     end
-    return segments;
+
+    local roll = spawnRandom:NextNumber(0, totalWeight);
+    for _, candidate in ipairs(candidates) do
+        roll -= candidate.Weight;
+        if roll <= 0 then
+            return candidate.Name;
+        end
+    end
+
+    return candidates[#candidates].Name;
 end
 
-function DeadZoneSpawners.onRequire(deadZone)
-    DeadZone = deadZone;
-end
+local activeZombies: { NpcClass } = {};
+local zombieOwners: { [NpcClass]: Player } = {};
 
+--==
 local function isZombieAlive(npcClass: NpcClass?): boolean
     if npcClass == nil then return false end;
 
@@ -96,83 +140,31 @@ local function isZombieAlive(npcClass: NpcClass?): boolean
     return true;
 end
 
-local function destroyChunkZombies(key: string)
-    local list = chunkZombies[key];
-    if list == nil then return end;
-    chunkZombies[key] = nil;
+local function distanceToSafehomeChunk(pos: Vector3, chunk: Vector2): number
+    local centerX = DeadZone.ORIGIN.X + chunk.X * DeadZone.CHUNK_SIZE;
+    local centerZ = DeadZone.ORIGIN.Z + chunk.Y * DeadZone.CHUNK_SIZE;
+    local half = DeadZone.CHUNK_SIZE / 2;
 
-    for i = 1, #list do
-        local npcClass = list[i];
-        if npcClass and npcClass.Character then
-            npcClass:Destroy();
-        end
-    end
+    local dx = math.max(math.abs(pos.X - centerX) - half, 0);
+    local dz = math.max(math.abs(pos.Z - centerZ) - half, 0);
+    return math.sqrt(dx * dx + dz * dz);
 end
 
-local function pruneChunkZombies(key: string)
-    local list = chunkZombies[key];
-    if list == nil then return end;
-
-    for i = #list, 1, -1 do
-        if not isZombieAlive(list[i]) then
-            table.remove(list, i);
-        end
-    end
-
-    if #list == 0 then
-        chunkZombies[key] = nil;
-    end
-end
-
-local function countTotalZombies(): number
-    local total = 0;
-    for key in pairs(chunkZombies) do
-        pruneChunkZombies(key);
-        local list = chunkZombies[key];
-        if list then
-            total += #list;
-        end
-    end
-    return total;
-end
-
-local function getChunkSpawnWeight(cx: number, cz: number, playerSegments: { { ax: number, az: number, bx: number, bz: number } }): number
-    local count = #DeadZone.SAFEHOME_CHUNKS;
-    if count == 0 then
-        return 1;
-    end
-
+local function getDangerLevel(pos: Vector3): number
     local nearest = math.huge;
-    if count == 1 then
-        local home = DeadZone.SAFEHOME_CHUNKS[1];
-        nearest = math.sqrt((cx - home.X) ^ 2 + (cz - home.Y) ^ 2);
-    else
-        for i = 1, count - 1 do
-            local a = DeadZone.SAFEHOME_CHUNKS[i];
-            for j = i + 1, count do
-                local b = DeadZone.SAFEHOME_CHUNKS[j];
-                local distance = DeadZone.distanceToSegment(cx, cz, a.X, a.Y, b.X, b.Y);
-                if distance < nearest then
-                    nearest = distance;
-                end
-            end
-        end
-    end
-
-    for _, segment in ipairs(playerSegments) do
-        local distance = DeadZone.distanceToSegment(cx, cz, segment.ax, segment.az, segment.bx, segment.bz);
+    for _, chunk in ipairs(DeadZone.SAFEHOME_CHUNKS) do
+        local distance = distanceToSafehomeChunk(pos, chunk);
         if distance < nearest then
             nearest = distance;
         end
     end
 
-    local nearestDist = nearest * DeadZone.CHUNK_SIZE;
-    if nearestDist <= 0 then
-        return 1;
+    if nearest == math.huge or nearest < DANGER_LEVEL_DISTANCE then
+        return 0;
     end
 
-    local falloff = math.clamp(1 - nearestDist / PATH_FALLOFF_DIST, 0, 1);
-    return PATH_MIN_WEIGHT + (1 - PATH_MIN_WEIGHT) * falloff * falloff;
+    -- Exponential thresholds: level n starts at DANGER_LEVEL_DISTANCE * DANGER_LEVEL_SCALE^(n-1).
+    return math.floor(math.log(nearest / DANGER_LEVEL_DISTANCE) / math.log(DANGER_LEVEL_SCALE)) + 1;
 end
 
 local function getZombieLevel(spawnPos: Vector3): number
@@ -193,126 +185,74 @@ local function getZombieLevel(spawnPos: Vector3): number
     return math.clamp(math.round(level), 1, modGlobalVars.MaxLevels);
 end
 
-local function pickWeightedChunk(): Vector2?
-    local candidates: { Vector2 } = {};
-    local weights: { number } = {};
-    local totalWeight = 0;
-
-    local playerSegments = getPlayerPathSegments();
-
-    for key, coord in pairs(DeadZone.chunkCoords) do
-        if coord == nil then continue end;
-        if DeadZone.isReservedChunk(coord.X, coord.Y) then continue end;
-        pruneChunkZombies(key);
-
-        local list = chunkZombies[key];
-        if list and #list >= ZOMBIE_MAX_PER_CHUNK then
-            continue;
-        end
-
-        local weight = getChunkSpawnWeight(coord.X, coord.Y, playerSegments);
-        if weight <= 0 then continue end;
-
-        table.insert(candidates, coord);
-        table.insert(weights, weight);
-        totalWeight += weight;
+local function isPositionInPlayerVision(playerClass: PlayerClass, position: Vector3, size: Vector3): boolean
+    if playerClass.CameraCFrame == nil then
+        return false;
     end
 
-    if #candidates == 0 or totalWeight <= 0 then
-        return nil;
-    end
-
-    local roll = spawnRandom:NextNumber(0, totalWeight);
-    local accumulated = 0;
-    for i = 1, #candidates do
-        accumulated += weights[i];
-        if roll <= accumulated then
-            return candidates[i];
-        end
-    end
-
-    return candidates[#candidates];
+    return modRaycastUtil.isInVision(
+        playerClass.CameraCFrame, playerClass.CameraFov, playerClass.ViewportSize,
+        CFrame.new(position), size,
+        nil
+    );
 end
 
-local function isSpawnPositionAllowed(spawnPos: Vector3): boolean
-    local playerClasses = shared.modPlayers.listInRange(spawnPos, ZOMBIE_SPAWN_MAX_PLAYER_DISTANCE);
-    if #playerClasses == 0 then
-        return false;
-    end
-
-    local nearestDistance = math.huge;
+local function isPositionInAnyPlayerVision(position: Vector3, size: Vector3, radius: number): boolean
+    local playerClasses = shared.modPlayers.listInRange(position, radius);
     for i = 1, #playerClasses do
         local playerClass: PlayerClass = playerClasses[i];
         if playerClass.HealthComp and playerClass.HealthComp.IsDead then continue end;
-
-        local rootPart = playerClass.RootPart;
-        if rootPart == nil then continue end;
-
-        local distance = (rootPart.Position - spawnPos).Magnitude;
-        if distance < nearestDistance then
-            nearestDistance = distance;
+        if isPositionInPlayerVision(playerClass, position, size) then
+            return true;
         end
     end
 
-    if nearestDistance == math.huge then
+    return false;
+end
+
+local function isSpawnPositionAllowed(position: Vector3): boolean
+    local cx, cz = DeadZone.getChunkCoord(position);
+    if DeadZone.isReservedChunk(cx, cz) then
         return false;
     end
 
-    if nearestDistance >= ZOMBIE_SPAWN_MIN_PLAYER_DISTANCE then
-        return true;
-    end
-
-    -- Too close
-    for i = 1, #playerClasses do
-        local playerClass: PlayerClass = playerClasses[i];
-        if playerClass.HealthComp and playerClass.HealthComp.IsDead then continue end;
-
-        local rootPart = playerClass.RootPart;
-        if rootPart == nil then continue end;
-
-        local distance = (rootPart.Position - spawnPos).Magnitude;
-        if distance >= ZOMBIE_SPAWN_MIN_PLAYER_DISTANCE then continue end;
-
-        local isInVision = modRaycastUtil.isInVision(
-            playerClass.CameraCFrame, playerClass.CameraFov, playerClass.ViewportSize,
-            CFrame.new(spawnPos), ZOMBIE_SPAWN_VISION_SIZE,
-            nil
-        );
-        if isInVision then
-            return false;
-        end
+    if isPositionInAnyPlayerVision(position, ZOMBIE_SPAWN_VISION_SIZE, ZOMBIE_SPAWN_MAX_DISTANCE) then
+        return false;
     end
 
     return true;
 end
 
-local function spawnZombieOnChunk(coord: Vector2): boolean
-    if DeadZone.isReservedChunk(coord.X, coord.Y) then
+local function spawnZombieForPlayer(player: Player, playerClass: PlayerClass, dangerLevel: number): boolean
+    local rootPart = playerClass.RootPart;
+    if rootPart == nil then
         return false;
     end
 
-    local key = DeadZone.chunkKey(coord.X, coord.Y);
-    pruneChunkZombies(key);
-
-    local list = chunkZombies[key];
-    if list == nil then
-        list = {};
-        chunkZombies[key] = list;
-    end
-    if #list >= ZOMBIE_MAX_PER_CHUNK then
-        return false;
-    end
-
-    local half = DeadZone.CHUNK_SIZE / 2 - ZOMBIE_SPAWN_EDGE_MARGIN;
-    local centerX = DeadZone.ORIGIN.X + coord.X * DeadZone.CHUNK_SIZE;
-    local centerZ = DeadZone.ORIGIN.Z + coord.Y * DeadZone.CHUNK_SIZE;
+    local origin = rootPart.Position;
 
     for _ = 1, ZOMBIE_SPAWN_ATTEMPTS do
-        local spawnPos = Vector3.new(
-            centerX + spawnRandom:NextNumber(-half, half),
-            DeadZone.GROUND_LEVEL_Y + ZOMBIE_SPAWN_HEIGHT,
-            centerZ + spawnRandom:NextNumber(-half, half)
-        );
+        local angle = spawnRandom:NextNumber(0, math.pi * 2);
+        local distance = spawnRandom:NextNumber(ZOMBIE_SPAWN_MIN_DISTANCE, ZOMBIE_SPAWN_MAX_DISTANCE);
+        local targetX = origin.X + math.cos(angle) * distance;
+        local targetZ = origin.Z + math.sin(angle) * distance;
+
+        local rayOrigin = Vector3.new(targetX, origin.Y + ZOMBIE_SPAWN_RAY_HEIGHT, targetZ);
+        local groundResult = modRaycastUtil.getGround(rayOrigin, ZOMBIE_SPAWN_RAY_RANGE);
+        if groundResult == nil then
+            continue;
+        end
+
+        local regionKey = getCooldownRegionKey(groundResult.Position);
+        local spawnName = rollSpawnName(dangerLevel, regionKey);
+        local npcPrefab = shared.modNpcs.getNpcPrefab(spawnName);
+        if npcPrefab == nil then
+            continue;
+        end
+
+        local spawnModelSize = npcPrefab:GetExtentsSize();
+
+        local spawnPos = groundResult.Position + Vector3.new(0, spawnModelSize.Y/2, 0);
 
         if not isSpawnPositionAllowed(spawnPos) then
             continue;
@@ -322,56 +262,150 @@ local function spawnZombieOnChunk(coord: Vector2): boolean
             * CFrame.Angles(0, spawnRandom:NextNumber(0, math.pi * 2), 0);
 
         local npcClass = shared.modNpcs.spawn2{
-            Name = "Zombie";
+            Name = spawnName;
             CFrame = spawnCFrame;
             Properties = {
                 Level = getZombieLevel(spawnPos);
             };
+            BindSetup = function(npcClass: NpcClass)
+                npcClass.Character:SetAttribute("NaturalSpawn", true);
+                if not npcClass.Properties.BasicEnemy then
+                    npcClass.Character:SetAttribute("EntityHudHealth", true);
+                end
+                
+                local bodyVelocity = Instance.new("BodyVelocity");
+                local maxForce = 10000;
+                bodyVelocity.MaxForce = Vector3.new(maxForce, 1000, maxForce);
+                bodyVelocity.Velocity = Vector3.new(0, 0, 0);
+                bodyVelocity.Parent = npcClass.RootPart;
+                Debugger.Expire(bodyVelocity, 1);
+
+            end;
         };
         if npcClass == nil then
             return false;
         end
 
-        table.insert(list, npcClass);
+        startSpawnCooldown(spawnName, SPAWN_TABLE[spawnName], regionKey);
+
+        table.insert(activeZombies, npcClass);
+        zombieOwners[npcClass] = player;
         return true;
     end
 
     return false;
 end
 
-local function spawnZombiesTick()
-    if next(DeadZone.realPlayers) == nil then return end;
-    if shared.modNpcs == nil then return end;
-
-    local total = countTotalZombies();
-    if total >= ZOMBIE_MAX_TOTAL then return end;
-
-    local budget = math.min(ZOMBIE_SPAWN_BATCH, ZOMBIE_MAX_TOTAL - total);
-    for _ = 1, budget do
-        local coord = pickWeightedChunk();
-        if coord == nil then break end;
-
-        spawnZombieOnChunk(coord);
+local function shouldDespawnZombie(npcClass: NpcClass): boolean
+    local properties = npcClass.Properties;
+    if properties and properties.EnemyTargetData ~= nil then
+        return false;
     end
+
+    local rootPart = npcClass.RootPart;
+    if rootPart == nil then
+        return true;
+    end
+
+    local owner = zombieOwners[npcClass];
+    if owner == nil or owner.Parent == nil then
+        return true;
+    end
+
+    local ownerClass = shared.modPlayers.get(owner);
+    if ownerClass == nil or ownerClass.RootPart == nil then
+        return true;
+    end
+
+    local distance = (ownerClass.RootPart.Position - rootPart.Position).Magnitude;
+    if distance <= ZOMBIE_DESPAWN_DISTANCE then
+        return false;
+    end
+
+    -- The player outran the zombie; keep it if any player can still see it.
+    if isPositionInAnyPlayerVision(rootPart.Position, ZOMBIE_DESPAWN_VISION_SIZE, ZOMBIE_DESPAWN_DISTANCE) then
+        return false;
+    end
+
+    return true;
+end
+
+local function despawnTick()
+    for i = #activeZombies, 1, -1 do
+        local npcClass = activeZombies[i];
+
+        if not isZombieAlive(npcClass) then
+            table.remove(activeZombies, i);
+            zombieOwners[npcClass] = nil;
+            continue;
+        end
+
+        if shouldDespawnZombie(npcClass) then
+            table.remove(activeZombies, i);
+            zombieOwners[npcClass] = nil;
+            npcClass:Destroy();
+        end
+    end
+end
+
+local function spawnTick()
+    if shared.modNpcs == nil or shared.modPlayers == nil then return end;
+    if next(DeadZone.realPlayers) == nil then return end;
+
+    despawnTick();
+
+    for player in pairs(DeadZone.realPlayers) do
+        local playerClass: PlayerClass? = shared.modPlayers.get(player);
+        if playerClass == nil then continue end;
+        if playerClass.HealthComp and playerClass.HealthComp.IsDead then continue end;
+
+        local rootPart = playerClass.RootPart;
+        if rootPart == nil then continue end;
+
+        local dangerLevel = getDangerLevel(rootPart.Position);
+        player:SetAttribute("DangerLevel", dangerLevel);
+
+        if dangerLevel < 1 then continue end;
+
+        for _ = 1, dangerLevel do
+            if #activeZombies >= ZOMBIE_MAX_TOTAL then
+                break;
+            end
+
+            if not spawnZombieForPlayer(player, playerClass, dangerLevel) then
+                break;
+            end
+        end
+    end
+end
+
+function DeadZoneSpawners.onRequire(deadZone)
+    DeadZone = deadZone;
 end
 
 function DeadZoneSpawners.destroyChunkZombies(key: string)
-    destroyChunkZombies(key);
+    -- Zombies are no longer bound to chunks; they are despawned when outrun.
 end
 
 function DeadZoneSpawners.clearAll()
-    for key in pairs(chunkZombies) do
-        destroyChunkZombies(key);
+    for i = #activeZombies, 1, -1 do
+        local npcClass = activeZombies[i];
+        if npcClass and npcClass.Character then
+            npcClass:Destroy();
+        end
     end
-    table.clear(chunkZombies);
+
+    table.clear(activeZombies);
+    table.clear(zombieOwners);
+    table.clear(spawnCooldowns);
 end
 
 function DeadZoneSpawners.start()
     task.spawn(function()
         while true do
-            task.wait(ZOMBIE_SPAWN_INTERVAL);
+            task.wait(SPAWN_INTERVAL);
 
-            local success, err = pcall(spawnZombiesTick);
+            local success, err = pcall(spawnTick);
             if not success then
                 Debugger:Warn("DeadZone zombie spawn failed", err);
             end

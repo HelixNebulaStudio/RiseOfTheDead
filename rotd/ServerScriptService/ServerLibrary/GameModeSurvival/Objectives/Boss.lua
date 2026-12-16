@@ -63,8 +63,10 @@ function Objective:Begin()
 		
 		for prefabName, _ in pairs(bossLib.Prefabs) do
 			local npcClass: NpcClass = self.Controller:SpawnEnemy(prefabName, {
+				IgnoreLimit = true;
 				SpawnCFrame = Objective.BossSpawns[math.random(1, #Objective.BossSpawns)].CFrame;
 			})
+			if npcClass == nil then continue end;
 
 			local newHealth = 5000 * math.max(math.ceil(self.Controller.Wave/5), 1);
 
@@ -129,7 +131,9 @@ function Objective:Begin()
 end
 
 function Objective:Tick()	
-	if tick()-self.LastZombieSpawn >= 3 and #self.Controller.EnemyNpcClasses <= 25 and #Objective.BossNpcClasses > 0 then
+	if (tick()-self.LastZombieSpawn >= 3 or #self.Controller.EnemyNpcClasses < self.Controller.MaxEnemyNpcClasses/2)
+	and #self.Controller.EnemyNpcClasses < self.Controller.MaxEnemyNpcClasses 
+	and #Objective.BossNpcClasses > 0 then
 		self.LastZombieSpawn = tick();
 		
 		local enemyName = self.Controller:PickEnemy();

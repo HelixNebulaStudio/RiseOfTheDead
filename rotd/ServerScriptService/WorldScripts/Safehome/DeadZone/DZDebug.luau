@@ -12,6 +12,7 @@ local DEFAULT_SAMPLES_PER_CHUNK = 4;
 
 local GREY = Color3.fromRGB(128, 128, 128);
 local GREEN = Color3.fromRGB(0, 255, 0);
+local BLUE = Color3.fromRGB(0, 128, 255);
 
 local mapFolder: Folder? = nil;
 local mapParts: { [string]: Part } = {};
@@ -32,6 +33,17 @@ end
 
 local function sampleKey(sx: number, sz: number): string
     return `{sx}:{sz}`;
+end
+
+local function isSampleOverSafehomeChunk(sx: number, sz: number, samplesPerChunk: number): boolean
+    local cx = math.floor(sx / samplesPerChunk);
+    local cz = math.floor(sz / samplesPerChunk);
+    for _, chunkVec in ipairs(DeadZone.SAFEHOME_CHUNKS) do
+        if chunkVec.X == cx and chunkVec.Y == cz then
+            return true;
+        end
+    end
+    return false;
 end
 
 local function collectSampleTiles(samplesPerChunk: number): { [string]: Vector2 }
@@ -165,7 +177,10 @@ function DeadZoneDebug.drawNoiseMap()
         local heightValue = DeadZone.getHeightValueAt(sx, sz);
         local structureZone = DeadZone.getStructuresZoneAt(sx, sz);
         part.Transparency = heightValue;
-        part.Color = if structureZone >= structureThreshold then GREEN else GREY;
+        part.Color = if isSampleOverSafehomeChunk(sx, sz, samplesPerChunk)
+            then BLUE
+            elseif structureZone >= structureThreshold then GREEN
+            else GREY;
 
         created += 1;
         if created % MAP_YIELD_INTERVAL == 0 then

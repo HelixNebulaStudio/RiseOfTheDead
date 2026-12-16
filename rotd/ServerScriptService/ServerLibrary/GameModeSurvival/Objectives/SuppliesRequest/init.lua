@@ -244,7 +244,7 @@ function Objective:Tick()
 	
 	local maxSpawnRate = math.max(1-(timelapseSinceStart/60), 1);
 	
-	local canSpawn = tick()-self.LastSpawn > maxSpawnRate and #self.Controller.EnemyNpcClasses <= 50
+	local canSpawn = tick()-self.LastSpawn > maxSpawnRate and #self.Controller.EnemyNpcClasses < self.Controller.MaxEnemyNpcClasses
 	if self.PauseTick and tick() < self.PauseTick then
 		canSpawn = false;
 	end

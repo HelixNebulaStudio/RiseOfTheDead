@@ -612,7 +612,7 @@ function GameModeManager:Initialize(gameType, gameStage)
 			end
 			
 			if stageLib.SingleArena ~= true then
-				local cf = newLobbyPrefab:GetPivot() * CFrame.new(0, (newLobbyPrefab:GetExtentsSize().Y + 50)*spotIndex, 0);
+				local cf = newLobbyPrefab:GetPivot() * CFrame.new(0, -128, 0) * CFrame.new(0, -spotIndex * (newLobbyPrefab:GetExtentsSize().Y + 50), 0);
 				newLobbyPrefab:PivotTo(cf);
 			end
 			

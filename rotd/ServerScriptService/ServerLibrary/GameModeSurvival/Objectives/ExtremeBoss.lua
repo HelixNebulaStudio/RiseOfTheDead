@@ -61,9 +61,11 @@ function Objective:Begin()
 	end
 	
 	local npcClass: NpcClass = self.Controller:SpawnEnemy(pickBossName, {
+		IgnoreLimit = true;
 		SpawnCFrame = Objective.BossSpawns[math.random(1, #Objective.BossSpawns)].CFrame;
-		HardChance = pickBossData.HardChance; 
+		HardChance = pickBossData.HardChance;
 	})
+	if npcClass == nil then return end;
 
 	local newHealth = 200000 * math.max(math.ceil(self.Controller.Wave/5), 1);
 	
@@ -126,7 +128,9 @@ end
 
 function Objective:Tick()
 
-	if tick()-self.LastZombieSpawn >= 2 and #self.Controller.EnemyNpcClasses <= 10 and #Objective.BossNpcClasses > 0 then
+	if (tick()-self.LastZombieSpawn >= 2 or #self.Controller.EnemyNpcClasses < self.Controller.MaxEnemyNpcClasses/3)
+	and #self.Controller.EnemyNpcClasses < self.Controller.MaxEnemyNpcClasses 
+	and #Objective.BossNpcClasses > 0 then
 		self.LastZombieSpawn = tick();
 		
 		if math.random(1, 100)/100 <= self.ZombieSpawnChance then
