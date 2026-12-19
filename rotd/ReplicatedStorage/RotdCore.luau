@@ -51,6 +51,7 @@ local modFarmingSystem = shared.require(game.ReplicatedStorage.Library.FarmingSy
 local modConfigurations = shared.require(game.ReplicatedStorage.Library.Configurations);
 local modItemSkinWear = shared.require(game.ReplicatedStorage.Library.ItemSkinWear);
 local modReplicationManager = shared.require(game.ReplicatedStorage.Library.ReplicationManager);
+local modRandomWorldEvents = shared.require(game.ReplicatedStorage.Library.RandomWorldEvents);
 
 if RunService:IsServer() then
     local modProfile = shared.require(game.ServerScriptService.ServerLibrary.ProfileRotd);
@@ -122,6 +123,8 @@ if RunService:IsServer() then
 end
 
 function RotdCore.OnPlayerAdded(player: Player)
+    task.spawn(modRandomWorldEvents.start);
+
     if RunService:IsServer() then
         local modStorage = shared.modStorage;
         local playerClass: PlayerClass = modPlayers.get(player);

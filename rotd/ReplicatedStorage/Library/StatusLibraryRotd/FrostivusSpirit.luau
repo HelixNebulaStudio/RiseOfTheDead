@@ -48,9 +48,9 @@ function statusPackage.BindApply(statusClass: StatusClassInstance)
     local characterClass: CharacterClass = statusClass.StatusOwner :: CharacterClass;
     if characterClass == nil then return end;
 
-    local modifier: ItemModifierInstance = characterClass.Configurations:GetModifier(statusPackage.Id);
+    local modifier: ItemModifierInstance = characterClass.Configurations:GetModifier(statusPackage.Id) :: ItemModifierInstance;
     if modifier == nil then
-        modifier = characterClass.Configurations.newModifier(statusPackage.Id);
+        modifier = characterClass.Configurations.newModifier(statusPackage.Id) :: ItemModifierInstance;
 
         modifier.Tags.Gun = true;
         modifier.SumValues.Damage = statusClass.Values.Amount;
@@ -61,7 +61,7 @@ function statusPackage.BindApply(statusClass: StatusClassInstance)
 end
 
 function statusPackage.BindExpire(statusClass: StatusClassInstance)
-    local characterClass: CharacterClass = statusClass.StatusOwner;
+    local characterClass: CharacterClass = statusClass.StatusOwner :: CharacterClass;
     if characterClass == nil then return end;
 
     characterClass.Configurations:RemoveModifier(statusPackage.Id);

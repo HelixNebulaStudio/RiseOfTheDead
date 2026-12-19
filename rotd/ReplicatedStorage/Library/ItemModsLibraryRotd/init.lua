@@ -1150,7 +1150,7 @@ function library.onRequire()
 		
 		Element = "Fire";
 		Color = Color3.fromRGB(131, 0, 0);
-	}
+	};
 
 	library:Add{
 		Id="electricmod";
@@ -1175,7 +1175,7 @@ function library.onRequire()
 
 		Element="Electricity";
 		Color=Color3.fromRGB(255, 238, 0);
-	}
+	};
 
 	library:Add{
 		Id="frostmod";
@@ -1212,12 +1212,12 @@ function library.onRequire()
 
 		Element="Ice";
 		Color=Color3.fromRGB(0, 213, 255); 
-	}
+	};
 
 	library:Add{
 		Id="toxicmod";
 		Name="Toxic Barrage";
-		Desc="Reduce enemies' immunity and regeneration for the duration. If enemies' immunity drops below 0%, additional toxic damage is dealt.";
+		Desc="Reduce enemies' immunity for the duration. If enemies' immunity drops below 0%, additional toxic damage is dealt.";
 		Icon="rbxassetid://3576387976";
 		BaseTier=1;
 		Tier=1;
@@ -1229,15 +1229,48 @@ function library.onRequire()
 		Type={"Pistol"; "Submachine Gun"; "Shotgun"; "Rifle"; "Sniper"; "Heavy machine gun"; "Bow"; "Launcher";};
 		
 		EffectTrigger=library.EffectTrigger.Passive;
-		ActivationDuration=10;
-		CooldownDuration=30;
 		
 		Module=script.ToxicMod;
 		Category="Elemental Mods";
 		
 		Element="Toxic";
 		Color=Color3.fromRGB(140, 255, 83); 
-	}
+	};
+
+	library:Add{
+		Id="radmod";
+		Name="Radioactive Splatter";
+		Desc="When activated, shots have a chance to apply <b>Radioactive</b> and spawn a <b>Radioactive Puddle</b>. Lower RPM increases the chance.";
+		ModDesc=[[
+		When activated, every shot has a chance to apply <b>Radioactive</b> to the enemy and spawn a <b>Radioactive Puddle</b> at their location. The chance is higher for weapons with lower <b>RPM</b>.
+
+		<b>Radioactive</b>
+			Duration: 3s
+			Deals damage over time and reduces healing by 45%.
+
+		<b>Radioactive Puddle</b>
+			Enemies touching the puddle are applied with <b>Radioactive</b>.
+		]];
+		Icon="rbxassetid://71647379455338";
+		BaseTier=1;
+		Tier=1;
+		Upgrades={
+			{DataTag="S"; Name="Radius"; Syntax="Increase Puddle Radius"; ValueType="Normal"; MaxLevel=7; BaseCost=10; MaxCost=100; BaseValue=12; MaxValue=24; TweakBonus=6; Scaling=library.ScalingStyle.Linear;};
+			{DataTag="R"; Name="Reduction"; Syntax="Increase Reduction"; MaxLevel=10; BaseCost=20; MaxCost=200; BaseValue=0.05; MaxValue=0.35; TweakBonus=0.1; Scaling=library.ScalingStyle.NaturalCurve;};
+		};
+		Stackable=false;
+		Type={"Pistol"; "Submachine Gun"; "Shotgun"; "Rifle"; "Sniper"; "Heavy machine gun"; "Bow"; "Launcher";};
+		
+		EffectTrigger=library.EffectTrigger.Passive;
+		ActivationDuration=5;
+		CooldownDuration=30;
+		
+		Module=script.RadMod;
+		Category="Elemental Mods";
+		
+		Element="Rad";
+		Color=Color3.fromRGB(255, 83, 112);
+	};
 
 
 

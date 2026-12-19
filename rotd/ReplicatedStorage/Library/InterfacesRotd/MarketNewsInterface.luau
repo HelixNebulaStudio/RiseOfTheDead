@@ -11,6 +11,7 @@ local modNpcProfileLibrary = shared.require(game.ReplicatedStorage.Library.NpcPr
 local modRemotesManager = shared.require(game.ReplicatedStorage.Library.RemotesManager);
 local modBranchConfigurations = shared.require(game.ReplicatedStorage.Library.BranchConfigurations);
 local modConfigurations = shared.require(game.ReplicatedStorage.Library.Configurations);
+local modRandomWorldEvents = shared.require(game.ReplicatedStorage.Library.RandomWorldEvents);
 local modFormatNumber = shared.require(game.ReplicatedStorage.Library.FormatNumber);
 local modGoldShopLibrary = shared.require(game.ReplicatedStorage.Library.GoldShopLibrary);
 local modItemsLibrary = shared.require(game.ReplicatedStorage.Library.ItemsLibrary);
@@ -29,23 +30,53 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
     local remoteTradeRequest = modRemotesManager:Get("TradeRequest");
     local remoteLimitedService = modRemotesManager:Get("LimitedService");
         
-    local itemListingFrame = script:WaitForChild("itemListingFrame");
-
+    local templateItemListing = script:WaitForChild("itemListingFrame");
+	local templateLabel = script:WaitForChild("label");
     
-	local windowFrame = script:WaitForChild("MarketNews"):Clone();
+	local windowFrame = script:WaitForChild("NewsPaper"):Clone();
 	windowFrame.Parent = interface.ScreenGui;
 
-    local contentList = windowFrame:WaitForChild("ScrollingFrame");
-	local scrollingTextFrame = windowFrame:WaitForChild("ScrollingTextFrame");
-	local scrollingTextLabel = scrollingTextFrame:WaitForChild("label");
-    
-	scrollingTextLabel:GetPropertyChangedSignal("Text"):Connect(function()
-		task.wait(5);
-		scrollingTextLabel.Active = true;
-	end)
+	local navScrollFrame = windowFrame:WaitForChild("Nav");
+	local navButtonsFrame = navScrollFrame:WaitForChild("Buttons");
+	local contentScrollFrame = windowFrame:WaitForChild("Content");
+
+	local breakingNewsFrame = contentScrollFrame:WaitForChild("BreakingNews");
+	local newsLabelsFrame = breakingNewsFrame:WaitForChild("NewsLabels");
+
+	local marketNewsFrame = contentScrollFrame:WaitForChild("MarketNews");
+	local marketContentFrame = marketNewsFrame:WaitForChild("Content");
 	
+	for _, navObj in pairs(navButtonsFrame:GetChildren()) do
+		if not navObj:IsA("TextButton") then continue end;
+
+		local navName = navObj.Name;
+		local textButton = navObj;
+		local strokeBorder = textButton:WaitForChild("UIStroke");
+
+		textButton:GetPropertyChangedSignal("GuiState"):Connect(function()
+			if textButton.GuiState == Enum.GuiState.Hover then
+				strokeBorder.Enabled = true;
+			else
+				strokeBorder.Enabled = false;
+			end
+		end)
+
+		textButton.MouseButton1Click:Connect(function()
+			local contentFrame = contentScrollFrame:FindFirstChild(navName);
+			if not contentFrame or not contentFrame:IsA("GuiObject") then return end;
+
+			local targetY = contentScrollFrame.CanvasPosition.Y + (contentFrame.AbsolutePosition.Y - contentScrollFrame.AbsolutePosition.Y);
+			local maxY = math.max(0, contentScrollFrame.AbsoluteCanvasSize.Y - contentScrollFrame.AbsoluteWindowSize.Y);
+			contentScrollFrame.CanvasPosition = Vector2.new(
+				contentScrollFrame.CanvasPosition.X, 
+				math.clamp(targetY, 0, maxY)-20
+			);
+		end)
+	end
+
     --MARK: Window
 	local window: InterfaceWindow = interface:NewWindow("MarketNewspaper", windowFrame);
+	window.BoolStringWhenActive = {String="!HotbarsHud"; Priority=2;};
 	if modConfigurations.CompactInterface then
 		windowFrame.Size = UDim2.new(1, 0, 1, 0);
 		
@@ -60,9 +91,30 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 	end)
 	
 	local itemMarketList;
-	local cache = {
+	local articleCache = {
 		TopDonor = nil;
 	};
+	local articleLabelCache = {};
+
+	local function fetchNextWorldEvent()
+		local rweScript = modRandomWorldEvents.Script;
+		local nextEventId = rweScript:GetAttribute("NextEventId");
+		local nextEventTime = rweScript:GetAttribute("NextEventTime");
+		if nextEventId == nil or nextEventTime == nil then return nil end;
+
+		local eventInfo = {};
+		for k, v in pairs(rweScript:GetAttributes()) do
+			if k:sub(1, 14) == "NextEventInfo_" then
+				eventInfo[k:sub(15)] = v;
+			end
+		end
+
+		return {
+			EventId = nextEventId;
+			TimeLeft = nextEventTime - workspace:GetServerTimeNow();
+			Info = eventInfo;
+		};
+	end
 	
     --MARK: OnToggle
 	window.OnToggle:Connect(function(visible, toolHandler)
@@ -78,18 +130,12 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 			remoteTradeRequest:FireServer("marketrequest", storageItem.ID);
 			
 			task.spawn(function()
-				cache.LimitedCache = remoteLimitedService:InvokeServer("fetch");
+				articleCache.LimitedCache = remoteLimitedService:InvokeServer("fetch");
 			end)
 			task.spawn(function()
 				local secTimer = tick();
 				while window.Visible do
 					local delta = task.wait();
-					
-					if scrollingTextLabel.Active then
-						if scrollingTextFrame.AbsoluteCanvasSize.X > scrollingTextFrame.AbsoluteWindowSize.X then
-							scrollingTextFrame.CanvasPosition = scrollingTextFrame.CanvasPosition + Vector2.new(3 * delta, 0);
-						end
-					end;
 					
 					if tick()-secTimer >= 20 then
 						secTimer = tick();
@@ -102,30 +148,37 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 	
     --MARK: Update
     window.OnUpdate:Connect(function()
-        for _, obj in pairs(contentList:GetChildren()) do
-			if obj:IsA("GuiObject") then
-				game.Debris:AddItem(obj, 0);
-			end
+        for _, obj in pairs(marketContentFrame:GetChildren()) do
+			if not obj:IsA("GuiObject") then continue end;
+			obj:Destroy();
 		end
 		
 		if itemMarketList then
 			for a=#itemMarketList, 1, -1 do
 				local itemInfo = itemMarketList[a];
 
-				local new = itemListingFrame:Clone();
+				local new = templateItemListing:Clone();
 				local slot = new:WaitForChild("Slot");
 				local label = new:WaitForChild("label");
-				new.Parent = contentList;
+				local percentLabel = new:WaitForChild("percent");
+				new.Parent = marketContentFrame;
 				
 				local quantity = itemInfo.Quantity or 1;
 				local priceEach = math.round(itemInfo.Gold/quantity *10)/10;
-				label.Text = "traded for <b><font color='rgb(255, 214, 112)'>".. modFormatNumber.Beautify(priceEach) .." Gold".. (quantity > 1 and " each" or "") .."</font></b>"
+				label.Text = "traded for <b><font color='rgb(255, 214, 112)'>".. interface.beautifyNumber(priceEach) .." Gold".. (quantity > 1 and " each" or "") .."</font></b>"
 				
 				local costDiff = math.round(((itemInfo.Gold/(quantity))-itemInfo.AverageCost)/itemInfo.AverageCost * 100)/100;
 				if math.abs(costDiff) > 0.01 then
-					local greenHex = "#8bff8f";
+					local greenHex = "#65b968";
 					local redHex = "#d6595b";
-					label.Text = label.Text.." <b><font size='12' color='"..(costDiff >= 0 and greenHex or redHex).."'>(".. math.round(costDiff*1000)/10 .."%)</font></b>";
+
+					percentLabel.Visible = true;
+					percentLabel.BackgroundColor3 = Color3.fromHex(costDiff >= 0 and greenHex or redHex);
+					percentLabel.Text = `{math.round(costDiff*1000)/10}%`;
+				
+				else
+					percentLabel.Visible = false;
+
 				end
 				
 				local itemId = itemInfo.ItemId or "t1key";
@@ -145,7 +198,8 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 		
 		
 		--== headlines
-		local headlineList = {};
+		local articleList = {};
+		articleCache.NextWorldEvent = fetchNextWorldEvent();
 		
 		if modBranchConfigurations.Wanderer ~= nil then
 			local npcProfileLib = modNpcProfileLibrary:Find(modBranchConfigurations.Wanderer.Name);
@@ -155,20 +209,50 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 				.."'>".. modBranchConfigurations.Wanderer.Name 
 				.."</font></b>, was recently spotted in <b>".. modBranchConfigurations.Wanderer.WorldName
 				.."</b>."
-			table.insert(headlineList, str);
+			table.insert(articleList, str);
 		end
 		
-		if cache.TopDonor then
-			local str = "The top donor this week is <b>".. cache.TopDonor.Name
-				.."</b> by donating up to <font color='rgb(170, 120, 0)'>"..cache.TopDonor.Value.."</font> Gold!."
-			table.insert(headlineList, str);
+		if articleCache.NextWorldEvent then
+			local nextEvent = articleCache.NextWorldEvent;
+			local eventLib = modRandomWorldEvents.EventsTable[nextEvent.EventId];
+			if eventLib then
+				local timeLeft = math.max(0, nextEvent.TimeLeft);
+				local minutes = math.ceil(timeLeft / 60);
+				local timeLeftStr = minutes == 1 and "1 minute" or `{minutes} minutes`;
+
+				local str = eventLib.AlertText or `A <b>$Title</b> will occur in $TimeLeft.`;
+				local hasTimePlaceholder = string.find(str, "$TimeLeft", 1, true) ~= nil;
+				str = str:gsub("%$TimeLeft", `<b>{timeLeftStr}</b>`);
+				str = str:gsub("%$Title", eventLib.Title);
+
+				for k, v in pairs(nextEvent.Info) do
+					if typeof(v) ~= "string" then continue end;
+					local vStr = v;
+					if k == "World" then
+						vStr = modBranchConfigurations.GetWorldDisplayName(v);
+					end
+					str = str:gsub(`%${k}`, `<b>{vStr}</b>`);
+				end
+
+				if not hasTimePlaceholder then
+					str = str..` (in <b>{timeLeftStr}</b>)`;
+				end
+
+				table.insert(articleList, str);
+			end
 		end
 		
-		if cache.LimitedCache then
+		if articleCache.TopDonor then
+			local str = "The top donor this week is <b>".. articleCache.TopDonor.Name
+				.."</b> by donating up to <font color='rgb(170, 120, 0)'>".. interface.beautifyNumber(articleCache.TopDonor.Value).."</font> Gold!."
+			table.insert(articleList, str);
+		end
+		
+		if articleCache.LimitedCache then
 			local strList = {};
 			
 			local sortedList = {};
-			for limitedId, stock in pairs(cache.LimitedCache) do
+			for limitedId, stock in pairs(articleCache.LimitedCache) do
 				table.insert(sortedList, {Id=limitedId; Stock=stock;});
 			end
 			
@@ -195,17 +279,37 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 				end
 
 
-				table.insert(headlineList, table.concat(strList, ", "));
+				table.insert(articleList, table.concat(strList, ", "));
 			end
 		end
 		
-		
-		if #headlineList > 0 then
-			scrollingTextFrame.CanvasPosition = Vector2.zero;
-			scrollingTextLabel.Active = false;
-			scrollingTextLabel.Text = "<b><font size='18'>Headline:</font></b>  ".. 
-                headlineList[math.random(1, #headlineList)];
+		local activeLabels = {};
+		for a=1, #articleList do
+			local articleStr = articleList[a];
+			local label = articleLabelCache[articleStr];
+
+			if label == nil or label.Parent ~= newsLabelsFrame then
+				label = templateLabel:Clone();
+				label.Text = `        {articleStr}`;
+				label.Parent = newsLabelsFrame;
+				articleLabelCache[articleStr] = label;
+			end
+
+			label.LayoutOrder = a;
+			activeLabels[label] = true;
 		end
+
+		for _, obj in pairs(newsLabelsFrame:GetChildren()) do
+			if not obj:IsA("TextLabel") then continue end;
+			if activeLabels[obj] then continue end;
+			obj:Destroy();
+		end
+		for articleStr, label in pairs(articleLabelCache) do
+			if not activeLabels[label] then
+				articleLabelCache[articleStr] = nil;
+			end
+		end
+
     end)
     
 	interface.Garbage:Tag(remoteTradeRequest.OnClientEvent:Connect(function(requestType, ...)
@@ -224,7 +328,7 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
 		elseif requestType == "topdonorrequest" then
 			local topDonor = ...;
 			if topDonor ~= nil then
-				cache.TopDonor = topDonor;
+				articleCache.TopDonor = topDonor;
 			end
 			
 		end

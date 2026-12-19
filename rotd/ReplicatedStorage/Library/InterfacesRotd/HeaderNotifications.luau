@@ -9,13 +9,20 @@ local modAudio = shared.require(game.ReplicatedStorage.Library.Audio);
 local modRemotesManager = shared.require(game.ReplicatedStorage.Library.RemotesManager);
 local modConfigurations = shared.require(game.ReplicatedStorage.Library.Configurations);
 local modBranchConfigurations = shared.require(game.ReplicatedStorage.Library.BranchConfigurations);
+local modRandomWorldEvents = shared.require(game.ReplicatedStorage.Library.RandomWorldEvents);
+local modSyncTime = shared.require(game.ReplicatedStorage.Library.SyncTime);
+local modClientGuis = shared.require(game.ReplicatedStorage.PlayerScripts.ClientGuis);
 
 local interfacePackage = {
     Type = "Player";
 };
+
+local ALERT_TWEENINFO = TweenInfo.new(5, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut); 
 --==
 
 function interfacePackage.newInstance(interface: InterfaceInstance)
+    local modData = shared.require(localPlayer:WaitForChild("DataModule"));
+
     local branchColor = modBranchConfigurations.BranchColor;
     local remoteHudNotification = modRemotesManager:Get("HudNotification");
     
@@ -49,7 +56,7 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
                 local titleLabel = displayFrame:WaitForChild("Label");
                 local titleText = "";
                 TweenService:Create(titleImage, TweenInfo.new(0), {ImageTransparency=1}):Play();
-                TweenService:Create(titleLabel, TweenInfo.new(0), {TextTransparency=1; TextStrokeTransparency=1;}):Play();
+                TweenService:Create(titleLabel, TweenInfo.new(0), {TextTransparency=1;}):Play();
                 if Type == "Levelup" then
                     titleImage.Image = "rbxassetid://2048330360";
                     titleText = ("You are now mastery level $Level!"):gsub("$Level", values.Level or "NIL");
@@ -148,11 +155,11 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
                         ImageTransparency=0;
                     }
                 ):Play();
-                TweenService:Create(titleLabel, TweenInfo.new(timerOveride, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {TextTransparency=0; TextStrokeTransparency=0.7;}):Play();
-                wait(timerOveride*5);
+                TweenService:Create(titleLabel, TweenInfo.new(timerOveride, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {TextTransparency=0;}):Play();
+                task.wait(timerOveride*5);
                 TweenService:Create(titleImage, TweenInfo.new(timerOveride, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {ImageTransparency=1}):Play();
-                TweenService:Create(titleLabel, TweenInfo.new(timerOveride, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {TextTransparency=1; TextStrokeTransparency=1;}):Play();
-                wait(timerOveride);
+                TweenService:Create(titleLabel, TweenInfo.new(timerOveride, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {TextTransparency=1;}):Play();
+                task.wait(timerOveride);
                 displayFrame.Visible = false;
                 game.Debris:AddItem(displayFrame, 0.1);
             end
@@ -166,7 +173,181 @@ function interfacePackage.newInstance(interface: InterfaceInstance)
             flushingMajorNotifications = false;
         end
     end
-    remoteHudNotification.OnClientEvent:Connect(MajorNotification)
+    remoteHudNotification.OnClientEvent:Connect(MajorNotification);
+
+
+    local templateRandomEventHud = script:WaitForChild("randomEvent");
+	-- modClientGuis.bindGuiRemote("cardsreceived", function(cardNames)
+    -- end)
+
+    local topLeftHud = interface.ScreenGui:WaitForChild("TopLeftHud");
+    local function getEventInfoId(str: string): number?
+        local idStr = string.match(str, "^EventInfo_(%d+)_");
+        return tonumber(idStr)
+    end
+    local function getTimeLeftString(timeleft)
+        if timeleft <= 10 then
+            return `{math.max(1, math.ceil(timeleft))}s`;
+        end
+
+        local minutes = math.ceil(timeleft / 60);
+        return minutes == 1 and "1 minute" or `{minutes} minutes`;
+    end
+    local function updateRandomEventsHud()
+        local randomWorldEventScript = modRandomWorldEvents.Script;
+
+        local nextEventTime = randomWorldEventScript:GetAttribute("NextEventTime");
+        local nextEventId = randomWorldEventScript:GetAttribute("NextEventId");
+        
+        local activeEvents = {};
+        local nextEventInfo = {};
+        for k, v in pairs(randomWorldEventScript:GetAttributes()) do
+            if k:sub(1, 14) == "NextEventInfo_" then
+                nextEventInfo[k:sub(15)] = v;
+            end
+
+            local eventId = nil;
+            local index = getEventInfoId(k);
+            if index == nil then
+                if k:sub(1, 14) == "ActiveEventId_" then
+                    index = tonumber(k:sub(15, #k));
+                    eventId = v;
+                end
+            end
+            if index == nil then continue end;
+
+            local activeEventInfo = activeEvents[index];
+            if activeEventInfo == nil then
+                activeEventInfo = {};
+                activeEvents[index] = activeEventInfo;
+            end
+
+            if eventId then
+                activeEventInfo.EventId = eventId;
+            end
+
+            local eventInfoKey = `EventInfo_{index}_`;
+            if k:sub(1, #eventInfoKey) == eventInfoKey then
+                local newK = k:gsub(eventInfoKey, "");
+                activeEventInfo[newK] = v;
+            end
+        end
+
+        modData.ActiveEventsData = activeEvents;
+        local updatedList = {};
+        local function updateEventEntry(entryName: string, eventLib: anydict, ei: anydict?)
+            local eventInfo = ei or {};
+
+            local new = topLeftHud:FindFirstChild(entryName);
+            if new == nil then
+                new = templateRandomEventHud:Clone();
+                new.Name = entryName;
+                new.Parent = topLeftHud;
+
+                local newLabel = new:WaitForChild("TextLabel");
+                local newGradient = newLabel:WaitForChild("UIGradient");
+                newLabel.TextColor3 = Color3.fromRGB(255, 255, 255);
+                newGradient.Rotation = 0;
+                newGradient.Color = ColorSequence.new{
+                    ColorSequenceKeypoint.new(0, interface.Colors.BranchText);
+                    ColorSequenceKeypoint.new(0.001, Color3.fromRGB(255, 255, 255));
+                    ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255));
+                };
+            end
+
+            updatedList[new] = true;
+
+            local label = new:WaitForChild("TextLabel");
+            local labelGradient = label:WaitForChild("UIGradient");
+
+            local noteStr = nil;
+            local timeLeft, duration = nil, nil;
+            if eventInfo.TimeLeft then
+                timeLeft = eventInfo.TimeLeft;
+                duration = 180;
+                noteStr = (`ALERT! {eventLib.AlertText}` or `ALERT! A <b>$Title</b> will occur in $TimeLeft.`)
+                            :gsub("$TimeLeft", `<b>{getTimeLeftString(eventInfo.TimeLeft)}</b>`);
+
+            else
+                if eventInfo.EndTime then
+                    timeLeft = eventInfo.EndTime - workspace:GetServerTimeNow();
+                    duration = eventInfo.EndTime - (eventInfo.StartTime or (eventInfo.EndTime - modRandomWorldEvents.MAX_EVENT_DURATION));
+                end
+                noteStr = eventInfo.Text or eventLib.ActiveText or `A <b>$Title</b> is occuring..`;
+
+            end
+
+            noteStr = noteStr:gsub("$Title", eventLib.Title);
+
+            for k, v in pairs(eventInfo) do
+                if typeof(v) ~= "string" then continue end;
+
+                local vStr = v;
+                if k == "World" then
+                    vStr = modBranchConfigurations.GetWorldDisplayName(v);
+                end
+
+                noteStr = noteStr:gsub(`${k}`, `<b>{vStr}</b>`);
+            end
+
+
+            label.Text = noteStr;
+
+            if timeLeft and duration and duration > 0 then
+                local timeLeftFloored = math.floor(timeLeft);
+                if timeLeftFloored <= 10 and timeLeftFloored % 2 == 0 then
+                    labelGradient.Offset = Vector2.new(1, 0);
+                else
+                    local ratio = math.clamp(timeLeft / duration, 0, 1);
+                    labelGradient.Offset = Vector2.new(ratio, 0);
+                end
+            else
+                labelGradient.Offset = Vector2.new(0, 0);
+            end
+        end
+
+        -- MARK: Active events
+        for idx, eventInfo in pairs(activeEvents) do
+            local eventId = eventInfo.EventId;
+            if eventId == nil then continue end;
+
+            local eventLib = modRandomWorldEvents.EventsTable[eventId];
+            if eventLib == nil then continue end;
+
+            updateEventEntry(`RandomEvent_{idx}`, eventLib, eventInfo);
+        end
+
+        -- MARK: NextEventId
+        if nextEventId and nextEventTime then
+            local eventLib = modRandomWorldEvents.EventsTable[nextEventId];
+            if eventLib then
+                local timeLeft = nextEventTime - workspace:GetServerTimeNow();
+                if timeLeft > 0 and timeLeft <= 180 then
+                    nextEventInfo.TimeLeft = timeLeft;
+                    updateEventEntry("RandomEvent_nextEventTime", eventLib, nextEventInfo);
+                end
+            end
+        end
+                    
+        for _, obj in pairs(topLeftHud:GetChildren()) do
+            if obj.Name:sub(1,12) ~= "RandomEvent_" then continue end;
+            if updatedList[obj] then continue end;
+            obj:Destroy();
+        end
+    end
+    local attChangeDebounce = 0;
+    interface.Garbage:Tag(modRandomWorldEvents.Script.AttributeChanged:Connect(function()
+        if attChangeDebounce > tick() then return end;
+        attChangeDebounce = tick()+0.5;
+
+        task.wait(0.5);
+        updateRandomEventsHud();
+    end));
+    interface.Garbage:Tag(game.Players:GetAttributeChangedSignal("PlayerCount"):Connect(updateRandomEventsHud));
+    interface.Garbage:Tag(modSyncTime.GetClock():GetPropertyChangedSignal("Value"):Connect(updateRandomEventsHud));
+    task.delay(1, updateRandomEventsHud);
+
+
 end
 
 return interfacePackage;

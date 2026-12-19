@@ -181,6 +181,7 @@ local WORLDS = {
         WorldType = WORLD_TYPES.General;
         WeatherCycle = false;
         LoadLeaderboard = true;
+        GameWorldIndex = 100;
     };
     Prison = {
         DisplayName = "Survival: W.D. Prison";
@@ -194,6 +195,7 @@ local WORLDS = {
         WorldType = WORLD_TYPES.General;
         WeatherCycle = false;
         LoadLeaderboard = true;
+        GameWorldIndex = 101;
     };
     SectorD = {
         DisplayName = "Survival: Sector D";
@@ -207,6 +209,7 @@ local WORLDS = {
         WorldType = WORLD_TYPES.General;
         WeatherCycle = false;
         LoadLeaderboard = true;
+        GameWorldIndex = 102;
     };
     Swamplands = {
         DisplayName = "Survival: Swamplands";
@@ -221,6 +224,7 @@ local WORLDS = {
         WeatherCycle = false;
         LoadLeaderboard = true;
         UseCachedPathfinding = true;
+        GameWorldIndex = 103;
     };
 
 
@@ -238,6 +242,7 @@ local WORLDS = {
         LoadLeaderboard = true;
         MaxPlayers = 1;
         GameWorld = true;
+        GameWorldIndex = 200;
     };
     Office = {
         DisplayName = "Raid: Office";
@@ -252,6 +257,7 @@ local WORLDS = {
         LoadLeaderboard = true;
         MaxPlayers = 6;
         GameWorld = true;
+        GameWorldIndex = 201;
     };
     BanditOutpost = {
         DisplayName = "Raid: Bandit Outpost";
@@ -266,6 +272,7 @@ local WORLDS = {
         LoadLeaderboard = true;
         MaxPlayers = 6;
         GameWorld = true;
+        GameWorldIndex = 202;
     };
     Tombs = {
         DisplayName = "Raid: Tombs";
@@ -280,6 +287,7 @@ local WORLDS = {
         LoadLeaderboard = true;
         MaxPlayers = 6;
         GameWorld = true;
+        GameWorldIndex = 203;
     };
     Railways = {
         DisplayName = "Raid: Railways";
@@ -294,6 +302,7 @@ local WORLDS = {
         LoadLeaderboard = true;
         MaxPlayers = 6;
         GameWorld = true;
+        GameWorldIndex = 204;
     };
     AbandonedBunker = {
         DisplayName = "Raid: Abandoned Bunker";
@@ -308,6 +317,7 @@ local WORLDS = {
         LoadLeaderboard = true;
         MaxPlayers = 6;
         GameWorld = true;
+        GameWorldIndex = 205;
     };
     EighthStreet = {
         DisplayName = "Eighth Street";
@@ -320,6 +330,7 @@ local WORLDS = {
         LoadLeaderboard = false;
         MaxPlayers = 6;
         GameWorld = true;
+        GameWorldIndex = 206;
     };
     NorthStarEmbassy = {
         DisplayName = "North Star Embassy";
@@ -332,9 +343,10 @@ local WORLDS = {
         LoadLeaderboard = false;
         MaxPlayers = 6;
         GameWorld = true;
+        GameWorldIndex = 207;
     };
 
-    -- 
+    --
 
     --MARK: Gamemode Coop
     Genesis = {
@@ -348,6 +360,7 @@ local WORLDS = {
         
         WorldType = WORLD_TYPES.General;
         GameWorld = true;
+        GameWorldIndex = 300;
     };
     SunkenShip = {
         DisplayName = "Coop: Sunken Ship";
@@ -360,6 +373,7 @@ local WORLDS = {
         
         WorldType = WORLD_TYPES.General;
         GameWorld = true;
+        GameWorldIndex = 301;
     };
     CargoShip = {
         DisplayName = "Coop: Cargo Ship";
@@ -372,6 +386,7 @@ local WORLDS = {
         
         WorldType = WORLD_TYPES.General;
         GameWorld = true;
+        GameWorldIndex = 302;
     };
 
 

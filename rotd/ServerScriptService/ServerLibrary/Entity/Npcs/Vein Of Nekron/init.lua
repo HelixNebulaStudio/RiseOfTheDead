@@ -363,16 +363,11 @@ function npcPackage.Spawning(npcClass: NpcClass)
 			randomPlaquePart = npcClass.RootPart;
 		end
 
-		local toxicStatues = npcClass.StatusComp:ListStatusWithTags{"Toxic"};
         if #taggedObjects > 0 then
 			if tick()-properties.LastHeal >= 0.5 then
 				properties.LastHeal = tick();
 				
 				local healAmt = math.ceil(#taggedObjects * (baseHealth * 0.0025));
-				
-				if #toxicStatues > 0 then
-					healAmt = healAmt * 0.5;
-				end
 				
 				healthComp:TakeDamage(DamageData.new{
 					Damage = -healAmt;

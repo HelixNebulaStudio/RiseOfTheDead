@@ -111,7 +111,7 @@ local WORLDS_INFO_LIBRARY = {
 		Images = {"rbxassetid://96259836280309"};
 		HeaderTexts = WD_HEADER;
 		TitleTexts = "Raid: Office";
-		DescTexts = "This is not a very secure place to set up camp..";
+		DescTexts = "The only upside to the apocalypse, I don't need to work anymore..";
 	};
 	["BanditOutpost"] = {
 		Images = {"rbxassetid://88011398228757"};
@@ -129,13 +129,13 @@ local WORLDS_INFO_LIBRARY = {
 		Images = {"rbxassetid://118010878567350"};
 		HeaderTexts = WD_HEADER;
 		TitleTexts = "Raid: Railways";
-		DescTexts = "There are some sort of evil aura in here..";
+		DescTexts = "This might be the only way out Wrighton Dale..";
 	};
 	["AbandonedBunker"] = {
 		Images = {"rbxassetid://106303624790264"};
 		HeaderTexts = WD_HEADER;
 		TitleTexts = "Raid: Abandoned Bunker";
-		DescTexts = "I'm pretty sure this place didn't looked like this yesterday..";
+		DescTexts = "Looks like Bunker Inc. ain't doing so well..";
 	};
 	["NorthStarEmbassy"] = {
 		Images = {"rbxassetid://96402623956565"};
